@@ -147,7 +147,7 @@ curl -fsS -i https://api.<DOMAIN>/api/health
 ## 4. Quick Troubleshooting / Hızlı Sorun Giderme
 
 | Symptom / Belirti | Cause & Fix / Neden ve Çözüm |
-|---|---|
+| --- | --- |
 | `Insufficient disk space` | Free up space or point `--backup-dir` to a larger volume (`>= 2×` source size). |
 | `nimiqshop-migrate --dry-run` fails | Live DB was NOT touched. Inspect the reported JSONL line/key error before retrying. |
 | `nimshop-rust-backend` fails to open SQLite (`Permission denied`) | Run `sudo chown nimshop:nimshop /var/lib/nimshop/nimshop.db && sudo chmod 600 /var/lib/nimshop/nimshop.db` and verify `ReadWritePaths=/var/lib/nimshop` in the systemd unit. |

@@ -1,0 +1,4 @@
+# Dev-only Windows transitive dependencies (never shipped to Cloudflare Pages runtime;
+# also documented in scripts/audit-gate.mjs and osv-scanner.toml)
+GHSA-ghv9-86vm-4v8m
+CVE-2026-118764
