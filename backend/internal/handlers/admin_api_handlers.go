@@ -50,11 +50,11 @@ func (h *Handlers) AdminDashboard(ctx *fasthttp.RequestCtx) {
 		manualReview     int
 		ordersProcessing int
 		openTickets      int
-		settings         db.AdminSettings
+		settings         adminmodel.Settings
 		players          db.PlayerStats
 		queue            map[string]db.CashbackQueueStat
 		countries        []db.CountryStat
-		host             map[string]any
+		host             HostMetrics
 		wallet           adminCashbackWalletView
 		errUsers         error
 		errAwaiting      error
@@ -68,16 +68,47 @@ func (h *Handlers) AdminDashboard(ctx *fasthttp.RequestCtx) {
 
 	var wg sync.WaitGroup
 	wg.Add(10)
-	go func() { defer wg.Done(); users, errUsers = h.Store.CountUsers() }()
-	go func() { defer wg.Done(); awaitingPay, errAwaiting = h.Store.CountQuotesByStatus("awaiting_payment") }()
-	go func() { defer wg.Done(); manualReview, errManual = h.Store.CountQuotesByStatus("manual_review") }()
-	go func() { defer wg.Done(); ordersProcessing, errProcessing = h.Store.CountOrdersByStatus("processing") }()
-	go func() { defer wg.Done(); openTickets, _ = h.Store.CountOpenSupportTickets() }()
-	go func() { defer wg.Done(); settings, errSettings = h.Store.GetAdminSettings(0) }()
-	go func() { defer wg.Done(); players, errPlayers = h.Store.PlayerStats(now) }()
-	go func() { defer wg.Done(); queue, errQueue = h.Store.CashbackQueueStats() }()
-	go func() { defer wg.Done(); countries, errCountries = h.Store.CountryStats(now) }()
-	go func() { defer wg.Done(); host = hostMetrics(); wallet = h.adminCashbackWallet() }()
+	go func() {
+		defer wg.Done()
+		users, errUsers = h.Store.CountUsers()
+	}()
+	go func() {
+		defer wg.Done()
+		awaitingPay, errAwaiting = h.Store.CountQuotesByStatus("awaiting_payment")
+	}()
+	go func() {
+		defer wg.Done()
+		manualReview, errManual = h.Store.CountQuotesByStatus("manual_review")
+	}()
+	go func() {
+		defer wg.Done()
+		ordersProcessing, errProcessing = h.Store.CountOrdersByStatus("processing")
+	}()
+	go func() {
+		defer wg.Done()
+		openTickets, _ = h.Store.CountOpenSupportTickets()
+	}()
+	go func() {
+		defer wg.Done()
+		settings, errSettings = h.Store.GetAdminSettings(0)
+	}()
+	go func() {
+		defer wg.Done()
+		players, errPlayers = h.Store.PlayerStats(now)
+	}()
+	go func() {
+		defer wg.Done()
+		queue, errQueue = h.Store.CashbackQueueStats()
+	}()
+	go func() {
+		defer wg.Done()
+		countries, errCountries = h.Store.CountryStats(now)
+	}()
+	go func() {
+		defer wg.Done()
+		host = hostMetrics()
+		wallet = h.adminCashbackWallet()
+	}()
 	wg.Wait()
 
 	for _, err := range []error{errUsers, errAwaiting, errManual, errProcessing, errSettings, errPlayers, errQueue, errCountries} {
@@ -356,17 +387,39 @@ func (h *Handlers) AdminUserDetail(ctx *fasthttp.RequestCtx) {
 		errEvents    error
 	)
 
-	var wg sync.WaitGroup
-	wg.Add(7)
-	go func() { defer wg.Done(); orders, errOrders = h.Store.ListOrders(user.ID, 100) }()
-	go func() { defer wg.Done(); quotes, errQuotes = h.Store.ListQuotesForUser(user.ID, 100) }()
-	go func() { defer wg.Done(); tickets, _ = h.Store.ListSupportTicketsForUser(user.ID, 50) }()
-	go func() { defer wg.Done(); events, errEvents = h.Store.UserActivity(user.ID, 200) }()
-	go func() { defer wg.Done(); agg, _ = h.Store.UserAggregateForUser(user.ID) }()
-	go func() { defer wg.Done(); paidLuna, pendingLuna, paidCount, pendingCount, _ = h.Store.UserCashbackTotals(user.ID) }()
 	lookupCtx, cancelLookup := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancelLookup()
-	go func() { defer wg.Done(); baseBps, stake = h.buyerBaseBps(lookupCtx, user.ID) }()
+
+	var wg sync.WaitGroup
+	wg.Add(7)
+	go func() {
+		defer wg.Done()
+		orders, errOrders = h.Store.ListOrders(user.ID, 100)
+	}()
+	go func() {
+		defer wg.Done()
+		quotes, errQuotes = h.Store.ListQuotesForUser(user.ID, 100)
+	}()
+	go func() {
+		defer wg.Done()
+		tickets, _ = h.Store.ListSupportTicketsForUser(user.ID, 50)
+	}()
+	go func() {
+		defer wg.Done()
+		events, errEvents = h.Store.UserActivity(user.ID, 200)
+	}()
+	go func() {
+		defer wg.Done()
+		agg, _ = h.Store.UserAggregateForUser(user.ID)
+	}()
+	go func() {
+		defer wg.Done()
+		paidLuna, pendingLuna, paidCount, pendingCount, _ = h.Store.UserCashbackTotals(user.ID)
+	}()
+	go func() {
+		defer wg.Done()
+		baseBps, stake = h.buyerBaseBps(lookupCtx, user.ID)
+	}()
 	wg.Wait()
 
 	if errOrders != nil || errQuotes != nil || errEvents != nil {
