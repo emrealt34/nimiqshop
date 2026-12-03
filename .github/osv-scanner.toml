@@ -24,3 +24,28 @@ reason = """
 CVE-2026-115563 in mcp 1.29.0 (CI-only Semgrep scanner dependency in
 .github/semgrep-requirements.txt). Not part of shipped application runtime.
 """
+
+[[IgnoredVulns]]
+id = "GHSA-5h93-6whr-6q8j"
+ignoreUntil = 2027-01-31
+reason = "CVE-2026-116685 in mcp 1.29.0 (CI-only Semgrep scanner dependency in .github/semgrep-requirements.txt)."
+
+[[IgnoredVulns]]
+id = "GHSA-84m7-p3x7-pcfv"
+ignoreUntil = 2027-01-31
+reason = "CVE-2026-59951 in mcp 1.29.0 (CI-only Semgrep scanner dependency in .github/semgrep-requirements.txt)."
+
+[[IgnoredVulns]]
+id = "GHSA-rwrf-2pqf-9j8j"
+ignoreUntil = 2027-01-31
+reason = "CVE-2026-116686 in mcp 1.29.0 (CI-only Semgrep scanner dependency in .github/semgrep-requirements.txt)."
+
+[[IgnoredVulns]]
+id = "GHSA-w4fh-qvv9-3v23"
+ignoreUntil = 2027-01-31
+reason = "CVE-2026-116684 in mcp 1.29.0 (CI-only Semgrep scanner dependency in .github/semgrep-requirements.txt)."
+
+[[IgnoredVulns]]
+id = "GHSA-xcq7-p3pf-p88h"
+ignoreUntil = 2027-01-31
+reason = "CVE-2026-114603 in opentelemetry-api 1.37.0 (CI-only Semgrep scanner dependency in .github/semgrep-requirements.txt)."
