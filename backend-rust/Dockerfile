@@ -35,7 +35,7 @@ RUN ln -s /app/entrypoint-railway.sh /app/out
 ENV LISTEN_ADDR=0.0.0.0:8084     SQLITE_PATH=/data/nimiqshop.db     BADGER_DIR=/data/badger     RUST_LOG=nimiqshop_server=info,warn
 
 EXPOSE 8084
-USER 65532:65532
+# Starts as root solely to fix Railway volume /data ownership, then drops to 65532:65532 via setpriv.
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3   CMD ["curl", "-fsS", "http://127.0.0.1:8084/api/health"]
 

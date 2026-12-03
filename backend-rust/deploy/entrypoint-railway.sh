@@ -1,12 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Resolve target SQLite path (matches core-domain AppConfig::from_env)
 SQLITE_PATH="${SQLITE_PATH:-${DB_PATH:-/data/nimiqshop.db}}"
 BADGER_DIR="${BADGER_DIR:-/data/badger}"
 export SQLITE_PATH
 
-mkdir -p "$(dirname "$SQLITE_PATH")"
+DATA_DIR="$(dirname "$SQLITE_PATH")"
+mkdir -p "$DATA_DIR"
+
+# Railway mounts persistent volumes owned by root:root; fix ownership and drop
+# privileges to uid/gid 65532 before running migration or the Rust server.
+if [ "$(id -u)" -eq 0 ]; then
+  chown 65532:65532 "$DATA_DIR" || true
+  if [ -d "$BADGER_DIR" ]; then
+    chmod -R a+rX "$BADGER_DIR" || true
+  fi
+  if [ -e "$SQLITE_PATH" ]; then
+    chown 65532:65532 "$SQLITE_PATH" "${SQLITE_PATH}-wal" "${SQLITE_PATH}-shm" 2>/dev/null || true
+  fi
+  exec setpriv --reuid=65532 --regid=65532 --clear-groups "$0" "$@"
+fi
 
 # Zero-loss automatic one-time migration from legacy Go BadgerDB volume
 if [ ! -s "$SQLITE_PATH" ] && [ -d "$BADGER_DIR" ] && [ -f "$BADGER_DIR/MANIFEST" ]; then
