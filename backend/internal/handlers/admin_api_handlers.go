@@ -296,7 +296,6 @@ func (h *Handlers) AdminListUsers(ctx *fasthttp.RequestCtx) {
 	var wg sync.WaitGroup
 
 	for i, row := range rows {
-		i, row := i, row
 		wg.Add(1)
 		sem <- struct{}{}
 		go func() {
