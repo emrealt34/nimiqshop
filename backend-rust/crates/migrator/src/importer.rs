@@ -197,6 +197,9 @@ pub fn migrate_records(
         .iter()
         .map(|u| u.stake_addresses.len() as u64)
         .sum();
+    // Synthesize public activity feed items and embedded ratings from Go quotes/orders.
+    synthesize_activity_and_ratings(&mut staged);
+
     record_count(&mut report.migrated_per_table, "users", staged.users.len());
     if poolstake_link_count > 0 {
         report
@@ -347,10 +350,19 @@ fn classify_and_stage(
         report.skipped_index_keys += 1;
         return Ok(());
     }
-    if let Some(id) = key
-        .strip_prefix("rating:")
-        .or_else(|| key.strip_prefix("ratingtx:"))
-    {
+    if key.starts_with("ratingtx:") {
+        // In Go BadgerDB, `ratingtx:<tx_hash>` is a plain-string secondary index
+        // pointing to `"order:<id>"` or `"quote:<id>"`, not a JSON object.
+        if !rec.raw_text.trim_start().starts_with('{') {
+            report.skipped_index_keys += 1;
+            return Ok(());
+        }
+        let id = key.strip_prefix("ratingtx:").unwrap_or(key);
+        let dto: GoRatingDto = decode_json(rec)?;
+        staged.ratings.push(dto.into_domain(id));
+        return Ok(());
+    }
+    if let Some(id) = key.strip_prefix("rating:") {
         let dto: GoRatingDto = decode_json(rec)?;
         staged.ratings.push(dto.into_domain(id));
         return Ok(());
@@ -568,8 +580,151 @@ fn is_known_badger_index_key(key: &str) -> bool {
         "esg:",
         "esc:",
         "notifsent:",
+        "meta:notif:",
+        "meta:rating_comments_off",
+        "meta:stake_group_migrated",
+        "blocking_index:",
+        "quiz:pay-user:",
     ];
     INDEX_PREFIXES.iter().any(|p| key.starts_with(p))
+}
+
+fn synthesize_activity_and_ratings(staged: &mut StagedBatch) {
+    use std::collections::HashSet;
+
+    let synth_activity = staged.activity.is_empty();
+    let synth_ratings = staged.ratings.is_empty();
+    if !synth_activity && !synth_ratings {
+        return;
+    }
+
+    let user_addr: HashMap<String, String> = staged
+        .users
+        .iter()
+        .map(|u| (u.id.clone(), normalize_nimiq_address(&u.nimiq_address)))
+        .collect();
+
+    let mut seen_activity_refs: HashSet<String> = staged
+        .activity
+        .iter()
+        .map(|a| format!("{}:{}", a.kind, a.ref_id))
+        .collect();
+
+    let mut seen_rating_targets: HashSet<String> = staged
+        .ratings
+        .iter()
+        .map(|r| format!("{}:{}", r.kind, r.target_id))
+        .collect();
+
+    let is_completed = |st: &str| {
+        matches!(
+            st.to_ascii_lowercase().as_str(),
+            "fulfilled" | "delivered" | "completed"
+        )
+    };
+
+    for q in &staged.quotes {
+        let addr = user_addr.get(&q.user_id).cloned().filter(|s| !s.is_empty());
+        if synth_activity && is_completed(&q.status) {
+            let ref_key = format!("quote:{}", q.id);
+            if seen_activity_refs.insert(ref_key) {
+                staged.activity.push(ActivityItem {
+                    id: deterministic_id("act", &["quote", &q.id]),
+                    user_id: q.user_id.clone(),
+                    kind: "quote".to_string(),
+                    ref_id: q.id.clone(),
+                    product_id: q.product_id.clone(),
+                    amount_usd: q.product_usd,
+                    estimated_nim: q.estimated_nim,
+                    status: q.status.clone(),
+                    anonymous: q.anonymous,
+                    test_mode: q.test_mode,
+                    address: if q.anonymous { None } else { addr.clone() },
+                    created_at: q.updated_at,
+                    metadata: q.product_country.as_ref().map(|c| {
+                        serde_json::json!({
+                            "country": c,
+                            "denomination": q.denomination,
+                            "quantity": q.quantity,
+                        })
+                    }),
+                });
+            }
+        }
+        if synth_ratings && q.rating > 0 {
+            let rk = format!("quote:{}", q.id);
+            if seen_rating_targets.insert(rk) {
+                staged.ratings.push(Rating {
+                    id: deterministic_id("rat", &["quote", &q.id]),
+                    kind: "quote".to_string(),
+                    target_id: q.id.clone(),
+                    user_id: q.user_id.clone(),
+                    stars: q.rating.min(5),
+                    comment: q.rating_comment.clone(),
+                    tx_hash: q
+                        .rating_tx
+                        .clone()
+                        .unwrap_or_else(|| deterministic_id("rtx", &["quote", &q.id])),
+                    hidden: q.rating_comment_hidden,
+                    test_mode: q.test_mode,
+                    anonymous: q.anonymous,
+                    address: if q.anonymous { None } else { addr.clone() },
+                    product: Some(q.product_id.clone()),
+                    created_at: q.rated_at.unwrap_or(q.updated_at),
+                });
+            }
+        }
+    }
+
+    for o in &staged.orders {
+        let addr = user_addr.get(&o.user_id).cloned().filter(|s| !s.is_empty());
+        if synth_activity && is_completed(&o.status) {
+            let ref_key = format!("order:{}", o.id);
+            if seen_activity_refs.insert(ref_key) {
+                staged.activity.push(ActivityItem {
+                    id: deterministic_id("act", &["order", &o.id]),
+                    user_id: o.user_id.clone(),
+                    kind: "order".to_string(),
+                    ref_id: o.id.clone(),
+                    product_id: o.product_id.clone(),
+                    amount_usd: o.price_usd,
+                    estimated_nim: None,
+                    status: o.status.clone(),
+                    anonymous: o.anonymous,
+                    test_mode: false,
+                    address: if o.anonymous { None } else { addr.clone() },
+                    created_at: o.updated_at,
+                    metadata: Some(serde_json::json!({
+                        "category_id": o.category_id,
+                        "quantity": o.quantity,
+                    })),
+                });
+            }
+        }
+        if synth_ratings && o.rating > 0 {
+            let rk = format!("order:{}", o.id);
+            if seen_rating_targets.insert(rk) {
+                staged.ratings.push(Rating {
+                    id: deterministic_id("rat", &["order", &o.id]),
+                    kind: "order".to_string(),
+                    target_id: o.id.clone(),
+                    user_id: o.user_id.clone(),
+                    stars: o.rating.min(5),
+                    comment: o.rating_comment.clone(),
+                    tx_hash: o
+                        .rating_tx
+                        .clone()
+                        .unwrap_or_else(|| deterministic_id("rtx", &["order", &o.id])),
+                    hidden: o.rating_comment_hidden,
+                    test_mode: false,
+                    anonymous: o.anonymous,
+                    address: if o.anonymous { None } else { addr.clone() },
+                    product: Some(o.product_id.clone()),
+                    created_at: o.rated_at.unwrap_or(o.updated_at),
+                });
+            }
+        }
+    }
 }
 
 fn apply_staged_batch(tx: &Transaction<'_>, staged: &StagedBatch) -> Result<(), MigrationError> {
