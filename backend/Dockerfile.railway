@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 #
-# Railway production image for the Go backend + BadgerDB on Railway Volume (/data/badger).
-# Omits VOLUME ["/data"] (Railway rejects Dockerfile VOLUME directives).
+# Railway production image for the optimized Go backend + BadgerDB on /data/badger.
+# Uses debian:bookworm-slim so Railway startCommand works cleanly and omits VOLUME.
 
 FROM golang:1.27.4-bookworm AS builder
 WORKDIR /src/backend
@@ -11,9 +11,10 @@ RUN go mod download
 COPY backend/ ./
 RUN go build -trimpath -tags timetzdata -ldflags="-s -w" -o /out/nimshop-server ./cmd/server     && go build -trimpath -tags timetzdata -ldflags="-s -w" -o /out/healthcheck ./cmd/healthcheck
 
-FROM scratch
+FROM debian:bookworm-slim
+RUN apt-get update     && apt-get install -y --no-install-recommends ca-certificates     && rm -rf /var/lib/apt/lists/*     && mkdir -p /app /data /tmp
+
 WORKDIR /app
-COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=builder /out/nimshop-server /app/nimshop-server
 COPY --from=builder /out/healthcheck /app/healthcheck
 
