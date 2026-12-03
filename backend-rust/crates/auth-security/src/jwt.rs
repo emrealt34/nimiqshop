@@ -224,8 +224,10 @@ impl JwtService {
             return Err(JwtError::InvalidConfig);
         }
 
-        let encoding_key = EncodingKey::from_secret(config.secret.as_bytes());
-        let decoding_key = DecodingKey::from_secret(config.secret.as_bytes());
+        let encoding_key = EncodingKey::from_secret(config.secret.as_bytes())
+            .map_err(|_| JwtError::InvalidConfig)?;
+        let decoding_key = DecodingKey::from_secret(config.secret.as_bytes())
+            .map_err(|_| JwtError::InvalidConfig)?;
 
         let mut validation = Validation::new(Algorithm::HS256);
         validation.algorithms = vec![Algorithm::HS256];
@@ -432,7 +434,7 @@ mod tests {
         let tok = encode(
             &Header::new(Algorithm::HS512),
             &claims,
-            &EncodingKey::from_secret(TEST_SECRET.as_bytes()),
+            &EncodingKey::from_secret(TEST_SECRET.as_bytes()).unwrap(),
         )
         .unwrap();
         assert_eq!(svc.verify_session_token(&tok).unwrap_err(), JwtError::InvalidAlgorithm);
@@ -470,7 +472,7 @@ mod tests {
         let tok = encode(
             &Header::new(Algorithm::HS256),
             &future_claims,
-            &EncodingKey::from_secret(TEST_SECRET.as_bytes()),
+            &EncodingKey::from_secret(TEST_SECRET.as_bytes()).unwrap(),
         )
         .unwrap();
         assert!(matches!(svc.verify_session_token(&tok), Err(JwtError::InvalidToken(_))));
@@ -484,7 +486,7 @@ mod tests {
         let tok_exp = encode(
             &Header::new(Algorithm::HS256),
             &expired_claims,
-            &EncodingKey::from_secret(TEST_SECRET.as_bytes()),
+            &EncodingKey::from_secret(TEST_SECRET.as_bytes()).unwrap(),
         )
         .unwrap();
         assert!(matches!(svc.verify_session_token(&tok_exp), Err(JwtError::InvalidToken(_))));

@@ -34,8 +34,10 @@ async function crFamilyReply(incoming, method) {
   if (!['GET', 'HEAD'].includes(method)) return null;
   const m = incoming.pathname.match(/^\/api\/catalog\/products\/([^/]+)$/);
   if (!m) return null;
-  const family = decodeURIComponent(m[1]);
-  const cc = (String(incoming.searchParams.get('country') || 'TR').toUpperCase().slice(0, 2)) || 'TR';
+  let family;
+  try { family = decodeURIComponent(m[1]); } catch { return null; }
+  const rawCc = String(incoming.searchParams.get('country') || 'TR').toUpperCase().slice(0, 2);
+  const cc = SAFE_COUNTRY_RE.test(rawCc) ? rawCc : 'TR';
   const lang = (String(incoming.searchParams.get('lang') || 'en').toLowerCase().slice(0, 5)) || 'en';
   const url = `${CR_BASE}/v5/products/country/${encodeURIComponent(cc)}?family_name=${encodeURIComponent(family)}&lang=${encodeURIComponent(lang)}`;
   try {

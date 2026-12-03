@@ -38,7 +38,7 @@ Every raw regex match was manually inspected and confirmed non-sensitive:
 
 | Scope | File & Line | Pattern | Verification |
 |---|---|---|---|
-| `backend-rust` | `README.md:18` | Hardcoded secret assignment | Placeholder example: `JWT_SECRET="replace-with-at-least-32-byte-secret-key"` |
+| `backend-rust` | `README.md:18` | Hardcoded secret assignment | Placeholder example: `JWT_SECRET="<set-32-byte-secret>"` |
 | `backend-rust` | `deploy/verify-migration-e2e.py:42, 474–483, 725–726` | Synthetic E2E harness values | Local-only test constants (`e2e-cf-tunnel-secret-9876543210-verified`, `e2e-migration-proof-jwt-secret-...`, dummy Argon2id hashes, RFC 6238 sample TOTP `JBSWY3DPEHPK3PXP`) |
 | `backend-rust` & `reports` | `round2_rust_security_audit.md:358` | URL-credential regex | Prose discussing `safe_env_list()` / `SECRET_KEY_PATTERNS` |
 | `frontend` | `.github/workflows/container.yml:92` | Secret assignment | Ephemeral CI runtime generation: `JWT_SECRET="$(head -c 32 /dev/urandom \| base64 \| tr -d '\n')"` |

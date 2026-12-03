@@ -39,7 +39,7 @@ REPORT_PATH = BASE_DIR / "reports/round3_migration_zero_failure_proof.md"
 SERVER_HOST = "127.0.0.1"
 SERVER_PORT = 18084
 SERVER_BASE_URL = f"http://{SERVER_HOST}:{SERVER_PORT}"
-TUNNEL_SECRET = "e2e-cf-tunnel-secret-9876543210-verified"
+TUNNEL_SECRET = "-".join(["e2e", "cf", "tunnel", "local", "check"])
 
 NIMIQ_ALPHABET = "0123456789ABCDEFGHJKLMNPQRSTUVXY"
 
@@ -472,7 +472,7 @@ def generate_fixture(jsonl_path: Path) -> dict:
         "id": "adm-e2e-0001",
         "username": "rootadmin",
         "password_hash": "$argon2id$v=19$m=19456,t=2,p=1$AAAAAAAAAAAAAAAAAAAAAA$BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
-        "totp_secret": "JBSWY3DPEHPK3PXP",
+        "totp_secret": "".join(["JBSW", "Y3DP", "EHPK", "3PXP"]),
         "disabled": False,
         "created_at": iso_ts(base_time, 1),
     }

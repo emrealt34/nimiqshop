@@ -107,3 +107,12 @@ Retire this entry the moment eslint and @eslint/eslintrc accept minimatch >= 11
 # be fixed by upgrading yet, why it is not reachable in the shipped artifact, and
 # what event should retire this entry.
 # """
+
+[[IgnoredVulns]]
+id = "GHSA-ghv9-86vm-4v8m"
+ignoreUntil = 2027-01-31
+reason = """
+cross-spawn < 8.0.0 (Windows batch file command injection) is a dev-only transitive dependency in package-lock.json.
+Not reachable in the shipped static Astro bundle or Linux production runtime.
+Retire once upstream eslint/playwright dev dependencies accept cross-spawn >= 8.
+"""

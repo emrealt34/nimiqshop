@@ -49,6 +49,7 @@ Target thresholds aligned with Google Search's "Good" CWV band (75th percentile 
 1. **Zero Render-Blocking Stylesheets:** `astro.config.mjs` sets `build.inlineStylesheets: 'always'` alongside `integrations/critical-css.mjs`, eliminating an external CSS round trip (~490 ms saved on 4G mobile).
 2. **Build-Time Shelf Seed (`window.__SHELF_SEED`):** The homepage embeds a pre-flattened snapshot of up to 48 brands per category (gift cards, mobile recharge, eSIM) directly into the initial HTML so above-the-fold cards paint on the first frame.
 3. **High-Priority Asset & Data Preloads:**
+
    - Brand hero hexagon (`/img/nimiq-hexagon.png?v=40`) and both WOFF2 webfonts (`fraunces-900.woff2`, `nunito-var.woff2`) are preloaded in `<head>`.
    - Active country catalog JSON, FX rates (`/data/market/fx.json`), and NIM rate (`/data/market/nim-rate.json`) are preloaded with `fetchpriority="high"` during HTML parse.
    - `preconnect` and `dns-prefetch` warm the TLS handshake to `https://cdn.cryptorefills.com`.
@@ -102,6 +103,7 @@ NimShop ships full UI and metadata translations in **6 languages**:
 ### 3.2 `hreflang` Architecture & Search Indexing Standards
 
 1. **Bidirectional Alternate Links:** Every indexable page should emit self-referencing and reciprocal `<link rel="alternate" hreflang="...">` tags for all 6 languages plus `x-default` pointing to the canonical English URL:
+
    - `hreflang="en"` → `https://shop.nimiqbase.com/<path>`
    - `hreflang="es"` → `https://shop.nimiqbase.com/<path>?lang=es` (Phase 1) / `/es/<path>` (Phase 2)
    - `hreflang="de"` → `https://shop.nimiqbase.com/<path>?lang=de` (Phase 1) / `/de/<path>` (Phase 2)

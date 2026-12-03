@@ -62,17 +62,22 @@ ss -tlnp | grep 8080
 ## 3. Cloudflare Tunnel Setup
 
 1. Authenticate `cloudflared` and create a named tunnel:
+
    ```bash
    cloudflared tunnel login
    cloudflared tunnel create nimshop-prod
    cloudflared tunnel route dns nimshop-prod api.<DOMAIN>
    ```
+
 2. Copy `deploy/cloudflared-config.yml` to `/etc/cloudflared/config.yml`, substitute `<TUNNEL_UUID>` and `<DOMAIN>`, and lock down permissions:
+
    ```bash
    sudo chown cloudflared:cloudflared /etc/cloudflared/config.yml /etc/cloudflared/<TUNNEL_UUID>.json
    sudo chmod 600 /etc/cloudflared/config.yml /etc/cloudflared/<TUNNEL_UUID>.json
    ```
+
 3. Install and enable the `cloudflared` and `nimshop-rust-backend` services:
+
    ```bash
    sudo cloudflared service install
    sudo cp deploy/nimshop-rust-backend.service /etc/systemd/system/
@@ -87,14 +92,19 @@ ss -tlnp | grep 8080
 Even though the origin only listens on `127.0.0.1:8080`, adding a shared secret header prevents any local process or misrouted tunnel from spoofing `CF-Ray` / `CF-Connecting-IP`.
 
 1. Generate a 256-bit secret:
+
    ```bash
    openssl rand -hex 32
    ```
+
 2. Add it to `/etc/nimshop/backend.env` (`chmod 600`):
+
    ```ini
    CLOUDFLARE_TUNNEL_SECRET=<64-char-hex-secret>
    ```
+
 3. In the Cloudflare Dashboard -> **Rules -> Transform Rules -> Modify Request Header -> Create rule**:
+
    - **Rule name**: `Inject NimShop Origin Tunnel Secret`
    - **When incoming requests match**: `Hostname equals api.<DOMAIN>`
    - **Action**: `Set static`
@@ -109,16 +119,20 @@ Even though the origin only listens on `127.0.0.1:8080`, adding a shared secret 
 Protect all administrative routes with Cloudflare Zero Trust Access before traffic ever hits the backend:
 
 1. In **Cloudflare Zero Trust -> Access -> Applications -> Add an application -> Self-hosted**:
+
    - **Application name**: `NimShop Admin API`
    - **Application domain**: `api.<DOMAIN>` with **Path**: `/api/admin/*`
    - **Session duration**: `8 hours` (or shorter for high-privilege actions)
 2. Add an **Allow** policy:
+
    - **Include**: Specific operator emails or Identity Provider group (e.g., Google Workspace / GitHub org).
    - **Require**: Hardware security key / WebAuthn MFA (or `Authentication Method: hwkey`).
 3. Configure the backend environment in `/etc/nimshop/backend.env`:
+
    ```ini
    CLOUDFLARE_ACCESS_TEAM_DOMAIN=<your-team>.cloudflareaccess.com
    ```
+
 4. With `CLOUDFLARE_ACCESS_TEAM_DOMAIN` set, `cloudflare_tunnel_middleware` rejects any `/api/admin/*` request lacking a `Cf-Access-Jwt-Assertion` header or carrying a mismatched `iss` claim with HTTP `403`. For full cryptographic RS256 verification of the Access JWT signature, validate against `https://<your-team>.cloudflareaccess.com/cdn-cgi/access/certs` in your admin auth layer.
 
 ---
@@ -135,6 +149,7 @@ Configure these rules in **Security -> WAF -> Rate limiting rules** and **Custom
 | **Global API Ceiling** | `(http.host eq "api.<DOMAIN>")` | 120 requests / 1 min per IP | Managed Challenge |
 
 Additional recommended WAF Custom Rules:
+
 - **Enforce TLS 1.2+**: Set Minimum TLS Version to `TLS 1.2`, enable **Always Use HTTPS**, and enable **HSTS** (`max-age=63072000; includeSubDomains; preload`).
 - **Strip Client-Spoofed Secret**: Ensure the Transform Rule uses **Set static** (which overwrites any client-supplied `X-Nimshop-Tunnel-Secret` header).
 - **Block Unneeded HTTP Methods**: Allow only `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`.

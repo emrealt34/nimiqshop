@@ -359,16 +359,16 @@ pub fn grade_attempt(
     let mut correct_count = 0usize;
     let mut total_micro_points = 0u64;
 
-    for (idx, (q, &ans)) in quiz.questions.iter().zip(answers.iter()).enumerate() {
+    for (idx, (q, &answer)) in quiz.questions.iter().zip(answers.iter()).enumerate() {
         match q.question_type {
             QuestionType::MultipleChoice => {
-                if ans < 0 || (ans as usize) >= q.options.len() {
+                if answer < 0 || (answer as usize) >= q.options.len() {
                     return Err(QuizError::InvalidOptionIndex {
                         question_index: idx,
-                        answer: ans,
+                        answer: answer,
                     });
                 }
-                if q.correct_index == Some(ans as usize) {
+                if q.correct_index == Some(answer as usize) {
                     correct_count += 1;
                     total_micro_points =
                         total_micro_points.saturating_add(QUIZ_MICRO_POINTS_PER_QUESTION);
@@ -377,23 +377,23 @@ pub fn grade_attempt(
             QuestionType::Range => {
                 let min = q.min.unwrap_or(i64::MIN);
                 let max = q.max.unwrap_or(i64::MAX);
-                if ans < min || ans > max {
+                if answer < min || answer > max {
                     return Err(QuizError::InvalidRangeValue {
                         question_index: idx,
-                        value: ans,
+                        value: answer,
                         min,
                         max,
                     });
                 }
                 if let Some(target) = q.correct_value {
-                    if ans == target {
+                    if answer == target {
                         correct_count += 1;
                         total_micro_points =
                             total_micro_points.saturating_add(QUIZ_MICRO_POINTS_PER_QUESTION);
                     } else if max > min {
                         // Partial proximity credit for range questions, strictly < 1.0 point.
                         let span = (max as i128 - min as i128).unsigned_abs();
-                        let dist = (ans as i128 - target as i128).unsigned_abs();
+                        let dist = (answer as i128 - target as i128).unsigned_abs();
                         if span > 0 && dist < span {
                             let ratio_micro = ((span - dist)
                                 * u128::from(QUIZ_MICRO_POINTS_PER_QUESTION))

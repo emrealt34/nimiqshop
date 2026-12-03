@@ -35,6 +35,16 @@ import { pathToFileURL } from 'node:url';
 // design; nothing here changes unless npm raises the severity.
 export const ALLOWED = new Map([
   [
+    'https://github.com/advisories/GHSA-ghv9-86vm-4v8m',
+    {
+      package: 'cross-spawn',
+      reviewBy: '2027-01-31',
+      reason:
+        'Dev-only transitive dependency (Windows batch file command injection). Not shipped in ' +
+        'the static Astro production bundle or Linux runtime; cannot be exploited in production.',
+    },
+  ],
+  [
     'https://github.com/advisories/GHSA-68fv-2mgg-jv7q',
     {
       package: 'source-map-js',

@@ -1,5 +1,6 @@
 # BadgerDB → SQLite Migration & Zero-Downtime Cutover Runbook
-# (BadgerDB → SQLite Geçiş ve Kesintisiz Devreye Alma Kılavuzu)
+
+## (BadgerDB → SQLite Geçiş ve Kesintisiz Devreye Alma Kılavuzu)
 
 This runbook covers migrating **NimShop** from the legacy Go/BadgerDB service (`nimiqshop-go.service`) to the Rust/SQLite backend (`nimshop-rust-backend.service`) behind **Cloudflare Tunnel** (`cloudflared`) with zero data loss and an instant rollback path.
 
@@ -35,7 +36,7 @@ sudo install -d -o root -g root -m 700 /var/backups/nimshop
 
 Run a full dry-run while the legacy Go service is still serving traffic. Because `export-badger-to-jsonl` opens BadgerDB read-only (or you can test against a snapshot copy), live traffic is unaffected.
 
-*(Eski Go servisi çalışırken hiçbir canlı dosyayı değiştirmeden tam prova yapın.)*
+(Eski Go servisi çalışırken hiçbir canlı dosyayı değiştirmeden tam prova yapın.)
 
 ```bash
 sudo ./deploy/migrate-badger-to-rust.sh \
@@ -54,6 +55,7 @@ Verify output shows `Dry-run validation passed with zero fatal errors.` before p
 ## 2. Production Cutover / Canlı Geçiş Adımları
 
 ### Step A — Pause writes & stop legacy Go service / Eski Go servisini durdurun
+
 Stopping the Go service guarantees a consistent point-in-time BadgerDB snapshot with no in-flight orders lost.
 
 ```bash
@@ -64,6 +66,7 @@ sudo systemctl status nimiqshop-go.service --no-pager
 ```
 
 ### Step B — Run atomic BadgerDB → SQLite migration / Atomik geçişi çalıştırın
+
 The orchestrator automatically creates read-only backups, exports JSONL + SHA-256, runs `--dry-run`, imports to `.staging`, verifies idempotency + `PRAGMA integrity_check` + `PRAGMA foreign_key_check`, and atomically swaps into `/var/lib/nimshop/nimshop.db` (`chmod 600`).
 
 ```bash
@@ -104,6 +107,7 @@ sudo journalctl -u nimshop-rust-backend.service -u cloudflared.service -n 50 --n
 > **Note on Cloudflare Tunnel / Cloudflare Tunnel Notu:** Because both the legacy Go backend and `nimshop-rust-backend.service` listen on `127.0.0.1:8080`, `cloudflared` automatically resumes routing to the new Rust backend as soon as it binds `127.0.0.1:8080` — no tunnel restart is needed unless `config.yml` changed. If you updated `/etc/cloudflared/config.yml`, run `sudo systemctl reload-or-restart cloudflared.service`.
 
 ### Step D — Disable legacy Go service after soak window / Gözlem sonrası eski servisi devre dışı bırakın
+
 After 24–48 hours of clean production traffic:
 
 ```bash
@@ -116,7 +120,7 @@ sudo systemctl disable nimiqshop-go.service
 
 If any issue appears after cutover, revert immediately using the exact rollback command printed by `migrate-badger-to-rust.sh` (or the procedure below). The original BadgerDB backup in `/var/backups/nimshop/migration-backup-<TIMESTAMP>/badger` is locked read-only and untouched.
 
-*(Geçiş sonrası herhangi bir sorun görülürse aşağıdaki komutlarla 30 saniyeden kısa sürede eski Go servisine dönün:)*
+(Geçiş sonrası herhangi bir sorun görülürse aşağıdaki komutlarla 30 saniyeden kısa sürede eski Go servisine dönün:)
 
 ```bash
 # 1) Stop the Rust backend / Rust servisini durdurun:

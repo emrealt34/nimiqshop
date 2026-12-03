@@ -4369,7 +4369,7 @@ html {
    that shorthand reset the landscape side insets, so the first and last tab
    sat inside the notch. The rail's own gap now provides the breathing room
    the 2px padding used to, and the bar's side padding is the inset rule
-   above — nothing below re-declares it with a smaller number. */
+   above — nothing below redeclares it with a smaller number. */
 @media (max-width: 560px) {
   .topbar-inner { width: calc(100% - max(var(--sal), 12px) - max(var(--sar), 12px)); }
 }
@@ -4617,5 +4617,262 @@ html {
 
   .product-card .p-meta {
     padding-top: 11px;
+  }
+}
+
+/* ==========================================================================
+   HOME HERO, BALANCE, 3-STEP, CASHBACK BANNER & TOOLBAR CALM POLISH
+   Establishes generous vertical rhythm (16px-20px), replaces noisy dashed
+   outlines on home containers and cards with 1px solid hairlines, and gives
+   mobile (<= 640px) balanced 3-step cards, a cleanly stacked cashback banner,
+   and crisp category pill tabs with breathing room above search and filters.
+   ========================================================================== */
+
+:root {
+  --calm-hairline: rgba(42, 36, 29, 0.12);
+}
+
+[data-theme="dark"] {
+  --calm-hairline: rgba(255, 255, 255, 0.10);
+}
+
+/* ---- 1. Calm Vertical Rhythm across Home Sections ---- */
+.wal-bal.wal-card {
+  margin-top: 16px;
+  margin-bottom: 0;
+  padding: 15px 18px;
+  border-radius: 14px;
+}
+
+.how-strip {
+  margin: 18px auto;
+  gap: 12px;
+}
+
+.come-back {
+  margin: 0 0 18px;
+  padding: 14px 18px;
+  border-radius: 14px;
+}
+
+#browse > .toolbar {
+  margin: 0 0 16px;
+  gap: 16px;
+}
+
+#browse > .toolbar.filters {
+  margin: 0 0 20px;
+  gap: 12px 14px;
+}
+
+/* ---- 2. Replace Heavy Dashed Borders with Subtle 1px Solid Hairlines ---- */
+.wal-card,
+.wal-line,
+.wal-refresh,
+.how-step,
+.come-back,
+.card,
+.product-card,
+.feed-item,
+.kf-pkg,
+.searchbox .input,
+.toolbar.filters .input,
+.toolbar.filters .btn-country,
+label.oos-toggle {
+  border-style: solid;
+  border-width: 1px;
+  border-color: var(--calm-hairline);
+}
+
+.wal-card,
+.how-step,
+.come-back,
+.product-card,
+.feed-item,
+.kf-pkg {
+  box-shadow: 0 1px 2px rgba(42, 36, 29, 0.04);
+}
+
+.wal-refresh {
+  background: var(--surface-2);
+  box-shadow: none;
+}
+
+.searchbox .input,
+.toolbar.filters .input,
+.toolbar.filters .btn-country,
+label.oos-toggle {
+  background: var(--surface-1);
+  box-shadow: none;
+}
+
+.searchbox .input:focus,
+.toolbar.filters .input:focus {
+  border-style: solid;
+  border-width: 1px;
+  border-color: var(--stamp);
+  box-shadow: 0 0 0 3px rgba(199, 72, 29, 0.14);
+}
+
+/* Category segmented control: soft track, no dashed vertical dividers, crisp active pill */
+.seg {
+  border: 1px solid var(--calm-hairline);
+  border-radius: 14px;
+  padding: 4px;
+  gap: 4px;
+  background: var(--surface-2);
+  box-shadow: none;
+}
+
+.seg button,
+.seg .seg-item {
+  border-right: 0;
+  border-radius: 10px;
+  color: var(--ink-dim);
+  transition: background-color 0.15s var(--ease), color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+}
+
+.seg button.active,
+.seg .seg-item.active {
+  background: var(--ink);
+  color: var(--surface-1);
+  box-shadow: 0 1px 3px rgba(42, 36, 29, 0.14);
+}
+
+/* Dark mode surface contrast & hairline precision (overrides earlier !important rules) */
+[data-theme="dark"] .wal-card,
+[data-theme="dark"] .wal-line {
+  background: var(--surface-1);
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+}
+
+[data-theme="dark"] .how-step,
+[data-theme="dark"] .come-back {
+  background: var(--surface-1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+}
+
+[data-theme="dark"] .wal-card,
+[data-theme="dark"] .how-step,
+[data-theme="dark"] .come-back,
+[data-theme="dark"] .product-card,
+[data-theme="dark"] .feed-item,
+[data-theme="dark"] .kf-pkg {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+}
+
+[data-theme="dark"] .wal-refresh {
+  background: var(--surface-2);
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+[data-theme="dark"] .seg {
+  background: var(--surface-2);
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+[data-theme="dark"] .seg button.active,
+[data-theme="dark"] .seg .seg-item.active {
+  background: #f2f3f5;
+  color: #1a1c20;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+}
+
+[data-theme="dark"] .searchbox .input,
+[data-theme="dark"] .toolbar.filters .input,
+[data-theme="dark"] .toolbar.filters .btn-country,
+[data-theme="dark"] label.oos-toggle {
+  background: var(--surface-1);
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+/* ---- 3. Mobile (<= 640px) Layout & Breathing Room ---- */
+@media (max-width: 640px) {
+  .wal-bal.wal-card {
+    margin-top: 14px;
+    margin-bottom: 0;
+    padding: 14px 16px;
+  }
+
+  .how-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 10px;
+    row-gap: 10px;
+    margin: 16px auto 18px;
+  }
+
+  .how-step {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 14px 10px;
+    gap: 8px;
+    border-radius: 14px;
+  }
+
+  .how-n {
+    width: 26px;
+    height: 26px;
+    font-size: 0.78rem;
+  }
+
+  .how-step .strong {
+    font-size: 0.82rem;
+    line-height: 1.3;
+    font-weight: 700;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+
+  .come-back {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 16px 18px;
+    margin: 0 0 18px;
+  }
+
+  .come-back > svg {
+    align-self: flex-start;
+    width: 20px;
+    height: 20px;
+    color: var(--stamp);
+  }
+
+  .come-back-txt,
+  .come-back-txt .strong {
+    font-size: 0.88rem !important;
+    line-height: 1.45;
+  }
+
+  .come-back-cta {
+    align-self: flex-start;
+    justify-content: center;
+    padding: 8px 14px;
+    font-size: 0.82rem !important;
+    line-height: 1.2;
+  }
+
+  #browse > .toolbar {
+    margin: 0 0 16px;
+    gap: 16px;
+  }
+
+  #browse > .toolbar .seg,
+  #catSeg.seg {
+    padding: 4px !important;
+    gap: 4px;
+    border-radius: 14px;
+  }
+
+  #catSeg.seg button {
+    border-radius: 10px !important;
+    min-height: 40px;
+  }
+
+  #browse > .toolbar.filters {
+    margin: 0 0 18px;
+    gap: 12px 10px;
   }
 }
