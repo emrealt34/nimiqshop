@@ -30,6 +30,7 @@ COPY --from=go-exporter /out/badger-export /app/badger-export
 COPY --from=rust-builder /src/backend-rust/target/release/nimiqshop-server /app/nimiqshop-server
 COPY --from=rust-builder /src/backend-rust/target/release/nimiqshop-migrate /app/nimiqshop-migrate
 COPY --chmod=0755 backend-rust/deploy/entrypoint-railway.sh /app/entrypoint-railway.sh
+RUN ln -s /app/entrypoint-railway.sh /app/out
 
 ENV LISTEN_ADDR=0.0.0.0:8084     SQLITE_PATH=/data/nimiqshop.db     BADGER_DIR=/data/badger     RUST_LOG=nimiqshop_server=info,warn
 

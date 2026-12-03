@@ -4,6 +4,7 @@ dockerfilePath = "backend-rust/Dockerfile"
 watchPatterns = ["backend-rust/**", "railway.toml"]
 
 [deploy]
+startCommand = "/app/entrypoint-railway.sh"
 healthcheckPath = "/api/health"
 healthcheckTimeout = 60
 restartPolicyType = "ALWAYS"
