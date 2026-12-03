@@ -17,6 +17,7 @@ RUN apt-get update     && apt-get install -y --no-install-recommends ca-certific
 WORKDIR /app
 COPY --from=builder /out/nimshop-server /app/nimshop-server
 COPY --from=builder /out/healthcheck /app/healthcheck
+RUN ln -s /app/nimshop-server /app/entrypoint-railway.sh && ln -s /app/nimshop-server /app/out
 
 ENV LISTEN_ADDR=:8084     BADGER_DIR=/data/badger     NIMSHOP_SERVER_METRICS_SCOPE=instance
 
