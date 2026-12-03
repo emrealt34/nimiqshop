@@ -1,0 +1,8 @@
+/target/
+crates/*/target/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.log
+*.jsonl

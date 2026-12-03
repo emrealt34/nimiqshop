@@ -27,17 +27,59 @@ interface Props {
   /** Inline the build-time shelf seed (default-country catalog) so the home
    *  grid paints with real cards in the first frame. Home page only. */
   shelfSeed?: boolean;
-  /** Extra head tags (JSON-LD, OG, etc.) passed via <Fragment set:html> not needed — use slots. */
+  /** Exclude this page from search engine indexing (also suppresses hreflang alternates). */
+  noindex?: boolean;
+  /** OpenGraph page type for social and crawler metadata. */
+  ogType?: 'website' | 'product' | 'article';
+  /** One or more Schema.org JSON-LD structured-data objects to emit in head. */
+  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
+  /** Optional comma-separated SEO keywords for meta keywords. */
+  keywords?: string;
 }
-const { title, description, activeKey, titleKey, shelfSeed = false } = Astro.props;
+const {
+  title,
+  description,
+  activeKey,
+  titleKey,
+  shelfSeed = false,
+  noindex = false,
+  ogType = 'website',
+  jsonLd,
+  keywords,
+} = Astro.props;
 const siteName = 'NimShop';
+const siteOrigin = 'https://shop.nimiqbase.com';
 // Social crawlers need absolute, public URLs in the original HTML (they do not
 // execute the React app or resolve relative asset paths). social-share.png is
 // derived from the navbar's existing brand-icon.png, with transparency flattened
 // to white for reliable rendering by social crawlers.
-const socialImage = 'https://shop.nimiqbase.com/img/social-share.png?v=nim-social-1';
+const socialImage = `${siteOrigin}/img/social-share.png?v=nim-social-1`;
 const socialDescription = description || 'Shop gift cards, mobile top-ups and eSIMs with NIM via Nimiq Pay.';
-const canonicalUrl = new URL(Astro.url.pathname, 'https://shop.nimiqbase.com').href;
+const socialImageAlt = `${title} — ${siteName}`;
+const normalizedPath = Astro.url.pathname.replace(/\/index\.html$/i, '/') || '/';
+const canonicalUrl = new URL(normalizedPath, siteOrigin).href;
+const robotsContent = noindex
+  ? 'noindex, nofollow'
+  : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+const supportedLocales = ['en', 'tr', 'de', 'es', 'fr', 'pt'] as const;
+const hreflangAlternates = noindex
+  ? []
+  : [
+      ...supportedLocales.map((code) => {
+        const u = new URL(canonicalUrl);
+        u.searchParams.set('lang', code);
+        return { hreflang: code, href: u.href };
+      }),
+      { hreflang: 'x-default', href: canonicalUrl },
+    ];
+const ogAlternateLocales = ['tr_TR', 'de_DE', 'es_ES', 'fr_FR', 'pt_PT'] as const;
+const jsonLdSchemas: Array<Record<string, unknown>> = !jsonLd
+  ? []
+  : Array.isArray(jsonLd)
+    ? jsonLd.filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+    : [jsonLd];
+const serializeJsonLd = (schema: Record<string, unknown>): string =>
+  JSON.stringify(schema).replace(/<\//g, '<\\/');
 // Build fingerprint for BuildGuard. The deploy builds on the GitHub runner
 // (GITHUB_SHA), Cloudflare-native builds export CF_PAGES_COMMIT_SHA; local
 // builds get a constant and are never deployed.
@@ -467,8 +509,14 @@ const assetBase = (import.meta.env.BASE_URL || '/').replace(/\/$/, '') || '';
       content={description || "Buy gift cards, mobile top-ups and eSIMs with NIM via Nimiq Pay in Nimiq Pay. No internal balance, direct CryptoRefills payment, and open source."}
       data-i18n-attr={description ? undefined : 'content:meta.defaultDescription'}
     />
+    {keywords && <meta name="keywords" content={keywords} />}
+    <meta name="robots" content={robotsContent} />
     <link rel="canonical" href={canonicalUrl} />
-    <meta property="og:type" content="website" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    {hreflangAlternates.map(({ hreflang, href }) => (
+      <link rel="alternate" hreflang={hreflang} href={href} />
+    ))}
+    <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={siteName} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={socialDescription} />
@@ -476,13 +524,21 @@ const assetBase = (import.meta.env.BASE_URL || '/').replace(/\/$/, '') || '';
     <meta property="og:image" content={socialImage} />
     <meta property="og:image:secure_url" content={socialImage} />
     <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="512" />
-    <meta property="og:image:height" content="512" />
-    <meta property="og:image:alt" content="NimShop navbar logo on a solid white background" />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={socialImageAlt} />
+    <meta property="og:locale" content="en_US" />
+    {ogAlternateLocales.map((locale) => (
+      <meta property="og:locale:alternate" content={locale} />
+    ))}
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={socialDescription} />
     <meta name="twitter:image" content={socialImage} />
+    <meta name="twitter:image:alt" content={socialImageAlt} />
+    {jsonLdSchemas.map((schema) => (
+      <script type="application/ld+json" set:html={serializeJsonLd(schema)} />
+    ))}
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

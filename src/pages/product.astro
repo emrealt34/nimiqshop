@@ -1,7 +1,21 @@
 ---
 import BaseLayout from '../layouts/Base.astro';
 import { ProductPageShell } from '../components/product/ProductPage';
+import { breadcrumbSchema } from '../lib/seo';
+
+const jsonLd = breadcrumbSchema([
+  { name: 'Home', url: '/' },
+  { name: 'Product Details', url: '/product' },
+]);
 ---
-<BaseLayout title="Product — shop.nimiqbase.com" titleKey="pageTitle.product" activeKey="product">
+<BaseLayout
+  title="Instant Digital Gift Cards, eSIMs & Top-Ups — NimShop"
+  description="View denominations, supported regions, and live NIM or Bitcoin Lightning pricing for instant digital gift cards, mobile top-ups, and eSIMs."
+  keywords="digital gift card NIM, buy eSIM with Bitcoin Lightning, mobile top-up NIM, Nimiq Pay checkout, instant crypto gift cards"
+  ogType="product"
+  jsonLd={jsonLd}
+  titleKey="pageTitle.product"
+  activeKey="product"
+>
   <ProductPageShell client:load />
 </BaseLayout>

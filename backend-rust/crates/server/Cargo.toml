@@ -1,0 +1,31 @@
+[package]
+name = "nimiqshop-server"
+version = "1.0.0"
+edition = "2021"
+description = "High-performance, memory-optimized, hardened Rust backend server for nimiqshop"
+
+[[bin]]
+name = "nimiqshop-server"
+path = "src/main.rs"
+
+[dependencies]
+auth-security = { path = "../auth-security" }
+catalog-market = { path = "../catalog-market" }
+commerce-orders = { path = "../commerce-orders" }
+community-admin = { path = "../community-admin" }
+core-domain = { path = "../core-domain" }
+storage = { path = "../storage" }
+
+arc-swap = "1"
+axum = { version = "0.8", features = ["macros"] }
+chrono = { version = "0.4", features = ["serde"] }
+dashmap = "6"
+http = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "sync", "time"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["cors", "compression-gzip", "limit", "trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+uuid = { version = "1", features = ["v4"] }

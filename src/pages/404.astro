@@ -2,7 +2,13 @@
 import BaseLayout from '../layouts/Base.astro';
 import { asset, pagePath } from '../lib/asset';
 ---
-<BaseLayout title="Page not found — shop.nimiqbase.com" titleKey="pageTitle.notFound" activeKey="none">
+<BaseLayout
+  title="Page Not Found — NimShop"
+  description="The page you requested could not be found on NimShop. Return to the shop or visit Help & FAQ."
+  noindex={true}
+  titleKey="pageTitle.notFound"
+  activeKey="none"
+>
   <!-- Static copy of the React TopBar (same classes → same look), so the 404
        page keeps the site navbar. -->
   <header class="topbar">

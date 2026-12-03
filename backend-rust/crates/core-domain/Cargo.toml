@@ -1,0 +1,13 @@
+[package]
+name = "core-domain"
+version = "0.1.0"
+edition = "2021"
+description = "Core domain models, configuration, error handling, fixed-point money arithmetic, and input validation for nimiqshop"
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["json"] }
+chrono = { version = "0.4", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tracing = "0.1"

@@ -2,6 +2,12 @@
 import BaseLayout from '../layouts/Base.astro';
 import { TrackPage } from '../components/track/TrackPage';
 ---
-<BaseLayout title="Track order — shop.nimiqbase.com" titleKey="pageTitle.track" activeKey="track">
+<BaseLayout
+  title="Track Order — NimShop"
+  description="Enter your NimShop order ID to check live payment confirmation and digital delivery status without signing in."
+  noindex={true}
+  titleKey="pageTitle.track"
+  activeKey="track"
+>
   <TrackPage client:load />
 </BaseLayout>

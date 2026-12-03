@@ -1,0 +1,16 @@
+[package]
+name = "community-admin"
+version = "0.1.0"
+edition = "2021"
+description = "Community features (ratings, cashback, pool staking, quizzes, support, presence) and admin operations for nimiqshop"
+
+[dependencies]
+chrono = { version = "0.4", features = ["serde"] }
+dashmap = "6"
+hex = "0.4"
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.10"
+thiserror = "2"
+
+[dev-dependencies]
+serde_json = "1"

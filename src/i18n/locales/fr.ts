@@ -2032,6 +2032,7 @@ const fr = {
     refresh: 'Actualiser le solde',
     mismatch: 'Nimiq Pay a signalé un autre montant ; la valeur lue sur la chaîne est affichée.',
     afford: { one: 'Votre solde suffit pour celui-ci', other: 'Votre solde couvre jusqu’à {{count}} unités' },
+    affordMax: 'Max. {{count}} avec votre solde',
     enough: 'Votre solde couvre cette commande',
     tight: 'Votre solde couvre le prix mais pas la marge pour les frais ; le paiement peut échouer.',
     short: 'Il vous manque {{nim}} NIM',

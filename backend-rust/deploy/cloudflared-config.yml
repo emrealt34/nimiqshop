@@ -1,0 +1,37 @@
+# Hardened Cloudflare Tunnel configuration for the NimShop Rust backend.
+# Install to: /etc/cloudflared/config.yml (chmod 600, owned by cloudflared:cloudflared)
+#
+# Replace `<TUNNEL_UUID>` and `<DOMAIN>` (e.g., nimshop.io) before enabling.
+
+tunnel: <TUNNEL_UUID>
+credentials-file: /etc/cloudflared/<TUNNEL_UUID>.json
+
+# Prefer QUIC (UDP 7844 outbound) with automatic HTTP/2 fallback if UDP is blocked.
+protocol: quic
+
+# Expose Prometheus metrics strictly on loopback for local monitoring only.
+metrics: 127.0.0.1:20241
+
+# Prevent cloudflared from auto-updating unverified binaries in production.
+no-autoupdate: true
+
+ingress:
+  - hostname: api.<DOMAIN>
+    service: http://127.0.0.1:8080
+    originRequest:
+      # Never disable TLS verification (defense-in-depth if origin switches to HTTPS).
+      noTLSVerify: false
+      # Pin the Host header forwarded to the Rust origin.
+      httpHostHeader: api.<DOMAIN>
+      # Connection and keep-alive timeouts tuned for low-latency API traffic.
+      connectTimeout: 10s
+      tlsTimeout: 10s
+      tcpKeepAlive: 30s
+      keepAliveConnections: 100
+      keepAliveTimeout: 90s
+      # Local loopback transport to Axum HTTP/1.1 listener.
+      http2Origin: false
+      disableChunkedEncoding: false
+
+  # Mandatory catch-all rule: drop any unmatched hostname or path with HTTP 404.
+  - service: http_status:404

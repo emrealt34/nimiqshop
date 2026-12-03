@@ -2,6 +2,12 @@
 import BaseLayout from '../layouts/Base.astro';
 import { CartPage } from '../components/cart/CartPage';
 ---
-<BaseLayout title="Your cart — shop.nimiqbase.com" titleKey="pageTitle.cart" activeKey="shop">
+<BaseLayout
+  title="Your Cart — NimShop"
+  description="Review your selected digital gift cards, mobile top-ups, and eSIMs before paying with NIM or Bitcoin Lightning on NimShop."
+  noindex={true}
+  titleKey="pageTitle.cart"
+  activeKey="shop"
+>
   <CartPage client:load />
 </BaseLayout>

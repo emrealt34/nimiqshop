@@ -3,6 +3,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import BaseLayout from '../layouts/Base.astro';
 import { StatusPage } from '../components/status/StatusPage';
+import { breadcrumbSchema } from '../lib/seo';
 
 /** The refresh report is a static file the catalog workflow commits before this
  * build runs, so its contents are known here. Reading it at build time lets the
@@ -47,7 +48,19 @@ function buildTimeReport() {
 }
 
 const initialReport = buildTimeReport();
+const jsonLd = breadcrumbSchema([
+  { name: 'Home', url: '/' },
+  { name: 'Catalog & Market Status', url: '/status' },
+]);
 ---
-<BaseLayout title="Refresh status" titleKey="refreshStatus.title" activeKey="none">
+<BaseLayout
+  title="Catalog & Market Feed Status — Live Health | NimShop"
+  description="Check live NimShop catalog availability, supported country snapshots, FX exchange rates, and real-time NIM market feed refresh status updates."
+  keywords="NimShop status, catalog refresh status, NIM exchange rate feed, CryptoRefills catalog health, Nimiq shop uptime"
+  ogType="website"
+  jsonLd={jsonLd}
+  titleKey="refreshStatus.title"
+  activeKey="none"
+>
   <StatusPage client:load initial={initialReport} />
 </BaseLayout>

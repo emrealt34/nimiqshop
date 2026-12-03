@@ -2,15 +2,45 @@
 // REQ-63 (owner 2026-10-05): the leaderboard merged INTO the cashback page.
 // There is no separate leaderboard any more — old links and bookmarks land
 // on /cashback, where the leaderboard card now lives.
+import { SITE_NAME, SITE_URL, SOCIAL_IMAGE_URL, breadcrumbSchema } from '../lib/seo';
+
+const title = 'NimShop Cashback Leaderboard — Top NIM Shoppers & Tiers';
+const description =
+  'View the NimShop cashback leaderboard, now integrated into our Cashback & Staking page. Track top NIM shoppers, staker tiers, and live rewards.';
+const keywords =
+  'NimShop leaderboard, top NIM shoppers, Nimiq cashback rankings, Nimiq staking tiers, crypto cashback leaderboard';
+const canonicalUrl = `${SITE_URL}/cashback`;
+const jsonLd = breadcrumbSchema([
+  { name: 'Home', url: '/' },
+  { name: 'Cashback & Staking', url: '/cashback' },
+  { name: 'Leaderboard', url: '/leaderboard' },
+]);
 ---
 
 <!doctype html>
-<html>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Cashback — shop.nimiqbase.com</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="keywords" content={keywords} />
+    <link rel="canonical" href={canonicalUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={SOCIAL_IMAGE_URL} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={SOCIAL_IMAGE_URL} />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />
     <meta http-equiv="refresh" content="0; url=/cashback" />
     <script is:inline>location.replace('/cashback');</script>
   </head>
-  <body></body>
+  <body>
+    <p>Redirecting to <a href="/cashback">NimShop Cashback &amp; Leaderboard</a>...</p>
+  </body>
 </html>

@@ -770,14 +770,12 @@ function ProductGrid({ products, onBuy, onUnavailable, allowWarm }: { products: 
           <div className="p-name" title={p.name}>
             {p.name}
           </div>
-          {/* Price sits DIRECTLY under the product name on every card (user
-              request, Getir example), one clamped line so a denomination-style
-              range can never stretch a card again; the full range lives in
-              the title. The dashed separator + country chip anchor below. */}
+          {/* Price sits DIRECTLY under the product name on every card, scaled
+              with tabular-nums and allowed to wrap cleanly instead of clipping
+              mid-number with an ellipsis. The separator + country chip anchor below. */}
           <span
             className="p-price"
             title={productPriceText(p, t, limits)}
-            style={{ fontSize: '0.85rem', display: 'block', width: '100%', textAlign: 'center', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', margin: '2px 0 8px' }}
           >
             {checking === p.id + '|' + p.country ? t('productPage.loadingProduct') : productPriceText(p, t, limits)}
           </span>

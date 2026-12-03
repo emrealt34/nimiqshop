@@ -1,7 +1,21 @@
 ---
 import BaseLayout from '../layouts/Base.astro';
 import { ActivityPage } from '../components/activity/ActivityPage';
+import { breadcrumbSchema } from '../lib/seo';
+
+const jsonLd = breadcrumbSchema([
+  { name: 'Home', url: '/' },
+  { name: 'Live Activity', url: '/activity' },
+]);
 ---
-<BaseLayout title="Live activity — shop.nimiqbase.com" titleKey="pageTitle.activity" activeKey="activity">
+<BaseLayout
+  title="Live Shop Activity & On-Chain NIM Purchases — NimShop"
+  description="Watch live anonymized gift card, mobile top-up, and eSIM purchases paid with NIM and Bitcoin Lightning on NimShop with transparent volume data."
+  keywords="NimShop live activity, Nimiq purchases, NIM order feed, crypto gift card volume, Bitcoin Lightning orders, on-chain shop stats"
+  ogType="website"
+  jsonLd={jsonLd}
+  titleKey="pageTitle.activity"
+  activeKey="activity"
+>
   <ActivityPage client:load />
 </BaseLayout>

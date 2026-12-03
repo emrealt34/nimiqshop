@@ -2032,6 +2032,7 @@ const es = {
     refresh: 'Actualizar saldo',
     mismatch: 'Nimiq Pay informó de otra cifra; se muestra el valor leído en la cadena.',
     afford: { one: 'Tu saldo cubre uno de estos', other: 'Tu saldo cubre hasta {{count}} de estos' },
+    affordMax: 'Máx. {{count}} con tu saldo',
     enough: 'Tu saldo cubre este pedido',
     tight: 'Tu saldo cubre el precio pero no el margen para comisiones; el pago podría fallar.',
     short: 'Te faltan {{nim}} NIM',

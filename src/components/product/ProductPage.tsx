@@ -619,17 +619,30 @@ export function ProductPage() {
     [nimUsd, btcUsd]
   );
 
-  const currentProductNIM = useCallback(() => {
-    const q = qty || 1;
-    const k = selectedPackage;
-    if (k && k.coin_amount && nimUsd && btcUsd && nimUsd > 0 && btcUsd > 0) {
-      const btc = parseFloat(String(k.coin_amount)) * q;
+  const unitProductNIM = useCallback(() => {
+    if (supplierPrice?.coin_amount && nimUsd && btcUsd && nimUsd > 0 && btcUsd > 0) {
+      const btc = Number(supplierPrice.coin_amount);
       if (btc > 0) return (btc * btcUsd) / nimUsd;
     }
-    const usd = localToUSD((value || 0) * q, k ? k.currency : product?.currency);
+    const k = selectedPackage;
+    if (k && k.coin_amount && nimUsd && btcUsd && nimUsd > 0 && btcUsd > 0) {
+      const btc = parseFloat(String(k.coin_amount));
+      if (btc > 0) return (btc * btcUsd) / nimUsd;
+    }
+    const usd = localToUSD(value || 0, k ? k.currency : product?.currency);
     if (usd > 0 && nimUsd && nimUsd > 0) return usd / nimUsd;
     return 0;
-  }, [product, selectedPackage, value, qty, nimUsd, btcUsd, localToUSD]);
+  }, [product, selectedPackage, value, nimUsd, btcUsd, localToUSD, supplierPrice]);
+
+  const currentProductNIM = useCallback(() => {
+    const q = qty || 1;
+    return unitProductNIM() * q;
+  }, [unitProductNIM, qty]);
+
+  const unitNIM = useMemo(() => {
+    const u = unitProductNIM();
+    return u > 0 ? `${fmtNIM(Math.round(u), 0)} NIM` : '';
+  }, [unitProductNIM]);
 
   const buyNIM = useMemo(() => {
     if (!product) return '';
@@ -930,7 +943,7 @@ export function ProductPage() {
           )}
         </div>
 
-        <div className="card mt-2">
+        <div className="card qty-card mt-2">
           <div className="card-title">{t('productPage.quantityTitle')}</div>
           <div className="qty-stepper">
             <div className="stepper">
@@ -942,8 +955,14 @@ export function ProductPage() {
                 +
               </button>
             </div>
+            {buyNIM && (
+              <div className="qty-summary xs faint">
+                {qty > 1 && unitNIM ? `${qty} × ${unitNIM} = ` : ''}
+                <strong className="qty-summary-total">{buyNIM}</strong>
+              </div>
+            )}
             {qty >= maxQty && maxQty < MAX_QTY && (
-              <div className="xs faint mt-1">
+              <div className="xs faint qty-limit-note">
                 {moneyMaxQty <= countMaxQty
                   ? (maxQty === 0
                       ? t('productPage.lightningLimitReached')
@@ -959,8 +978,9 @@ export function ProductPage() {
         {/* Owner (2026-10-05): the balance used to appear only after an amount
             was chosen. It now sits above the buy buttons with the number of
             items the wallet actually covers — "neyi alıp alamayacağımı da
-            göreyim". */}
-        <WalletBalance variant="line" targetNim={currentProductNIM()} className="mt-2" />
+            göreyim". Pass the single-unit NIM cost + selected quantity so the
+            max-affordable unit count never shrinks as quantity increases. */}
+        <WalletBalance variant="line" targetNim={unitProductNIM()} quantity={qty} className="mt-2" />
 
         <HowToRedeemCard product={product} deliveryType={effectiveType} info={info} termsText={termsText} />
 

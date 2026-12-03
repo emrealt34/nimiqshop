@@ -1,0 +1,68 @@
+[Unit]
+Description=NimShop Rust Backend (Cloudflare Tunnel Zero-Trust Origin)
+Documentation=file:///etc/nimshop/CLOUDFLARE_TUNNEL_SECURITY.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nimshop
+Group=nimshop
+WorkingDirectory=/var/lib/nimshop
+ExecStart=/usr/local/bin/nimiqshop-server
+
+# Mandatory Cloudflare Tunnel Zero-Trust bindings
+Environment="RUST_LOG=nimiqshop_server=info,auth_security=info,warn"
+Environment="CLOUDFLARE_TUNNEL_ONLY=true"
+Environment="CLOUDFLARE_ENFORCE_LOOPBACK_BIND=true"
+Environment="CLOUDFLARE_REQUIRE_CF_RAY=true"
+Environment="CLOUDFLARE_REQUIRE_CF_CONNECTING_IP=true"
+Environment="CLOUDFLARE_ALLOW_LOCAL_HEALTHCHECK=true"
+Environment="LISTEN_ADDR=127.0.0.1:8080"
+
+# Load secrets (JWT key, CLOUDFLARE_TUNNEL_SECRET, CLOUDFLARE_ACCESS_TEAM_DOMAIN, provider keys)
+# Ensure /etc/nimshop/backend.env is chmod 600, owned by root:nimshop (or nimshop:nimshop)
+EnvironmentFile=/etc/nimshop/backend.env
+
+# Automatic restart with backoff
+Restart=on-failure
+RestartSec=3s
+StartLimitIntervalSec=60
+StartLimitBurst=5
+TimeoutStopSec=20s
+
+# Resource limits (right-sized for lightweight Rust/SQLite backend)
+MemoryMax=192M
+CPUQuota=150%
+TasksMax=128
+LimitNOFILE=8192
+
+# Filesystem & privilege hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ReadWritePaths=/var/lib/nimshop
+UMask=0077
+
+# Kernel, capability, and network hardening
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+LockPersonality=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+RestrictAddressFamilies=AF_INET AF_INET6
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount @reboot @swap @module @raw-io
+
+[Install]
+WantedBy=multi-user.target

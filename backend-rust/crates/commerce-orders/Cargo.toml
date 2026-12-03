@@ -1,0 +1,15 @@
+[package]
+name = "commerce-orders"
+version = "0.1.0"
+edition = "2021"
+description = "Modular commerce quotes, orders, spending limits, webhook verification, and settlement tracking crate for nimiqshop"
+
+[dependencies]
+chrono = { version = "0.4", features = ["serde"] }
+hex = "0.4"
+hmac = "0.12"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+subtle = "2"
+thiserror = "2"

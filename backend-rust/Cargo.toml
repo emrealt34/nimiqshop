@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core-domain",
+    "crates/storage",
+    "crates/auth-security",
+    "crates/catalog-market",
+    "crates/commerce-orders",
+    "crates/community-admin",
+    "crates/migrator",
+    "crates/server",
+]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true

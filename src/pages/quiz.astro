@@ -1,7 +1,21 @@
 ---
 import BaseLayout from '../layouts/Base.astro';
 import { QuizPage } from '../components/quiz/QuizPage';
+import { breadcrumbSchema } from '../lib/seo';
+
+const jsonLd = breadcrumbSchema([
+  { name: 'Home', url: '/' },
+  { name: 'Nimiq Quiz', url: '/quiz' },
+]);
 ---
-<BaseLayout title="Nimiq Quiz — shop.nimiqbase.com" titleKey="pageTitle.quiz" activeKey="quiz">
+<BaseLayout
+  title="Nimiq Knowledge Quiz — Play & Learn Crypto | NimShop"
+  description="Play the interactive Nimiq quiz on NimShop to test your knowledge of NIM, Proof-of-Stake staking, Nimiq Pay, and crypto payments across rounds."
+  keywords="Nimiq quiz, NIM trivia, learn Nimiq, Nimiq Pay quiz, crypto knowledge game, NimShop quiz"
+  ogType="website"
+  jsonLd={jsonLd}
+  titleKey="pageTitle.quiz"
+  activeKey="quiz"
+>
   <QuizPage client:load />
 </BaseLayout>

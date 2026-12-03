@@ -1,7 +1,21 @@
 ---
 import BaseLayout from '../layouts/Base.astro';
 import { CashbackPage } from '../components/cashback/CashbackPage';
+import { breadcrumbSchema } from '../lib/seo';
+
+const jsonLd = breadcrumbSchema([
+  { name: 'Home', url: '/' },
+  { name: 'Cashback & Staking', url: '/cashback' },
+]);
 ---
-<BaseLayout title="Cashback & staking — shop.nimiqbase.com" titleKey="pageTitle.cashback" activeKey="cashback">
+<BaseLayout
+  title="NIM Cashback Rewards, Staking & Leaderboard — NimShop"
+  description="Earn automatic NIM cashback on every gift card, top-up, and eSIM order. Boost rewards by staking NIM and view the live NimShop leaderboard."
+  keywords="NIM cashback, Nimiq staking rewards, crypto cashback gift cards, NimShop leaderboard, Nimiq burn cashback, Nimiq Pay rewards"
+  ogType="website"
+  jsonLd={jsonLd}
+  titleKey="pageTitle.cashback"
+  activeKey="cashback"
+>
   <CashbackPage client:load />
 </BaseLayout>

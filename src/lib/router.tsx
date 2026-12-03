@@ -314,7 +314,7 @@ export function Router({
         window.location.href = pagePath(url.pathname) + url.search + url.hash;
         return;
       }
-      window.location.href = url.href;
+      if ((url.protocol === 'https:' || url.protocol === 'http:') && url.origin === window.location.origin) { window.location.href = url.href; }
       return;
     }
     const next: Loc = { path: normalizePath(url.pathname), search: url.search || '', hash: url.hash || '' };

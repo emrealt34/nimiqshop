@@ -2032,6 +2032,7 @@ const de = {
     refresh: 'Guthaben aktualisieren',
     mismatch: 'Nimiq Pay meldete einen anderen Betrag; angezeigt wird der Wert aus der Chain.',
     afford: { one: 'Dein Guthaben reicht dafür', other: 'Dein Guthaben reicht für bis zu {{count}} davon' },
+    affordMax: 'Mit deinem Guthaben max. {{count}}',
     enough: 'Dein Guthaben deckt diese Bestellung',
     tight: 'Dein Guthaben reicht für den Preis, aber nicht für den Gebührenpuffer; die Zahlung kann fehlschlagen.',
     short: 'Es fehlen {{nim}} NIM',

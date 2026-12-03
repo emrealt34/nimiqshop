@@ -1,7 +1,24 @@
 ---
 import BaseLayout from '../layouts/Base.astro';
 import { SupportPage } from '../components/support/SupportPage';
+import { SUPPORT_FAQS, breadcrumbSchema, faqSchema } from '../lib/seo';
+
+const jsonLd = [
+  breadcrumbSchema([
+    { name: 'Home', url: '/' },
+    { name: 'Help & FAQ', url: '/support' },
+  ]),
+  faqSchema(SUPPORT_FAQS),
+];
 ---
-<BaseLayout title="Help & FAQ — shop.nimiqbase.com" titleKey="pageTitle.support" activeKey="support">
+<BaseLayout
+  title="Help Center & FAQ — Gift Cards, Orders & NIM | NimShop"
+  description="Find answers on gift card delivery, CryptoRefills refunds, on-chain NIM payment confirmations, cashback payouts, and order tracking on NimShop."
+  keywords="NimShop support, Nimiq gift card FAQ, CryptoRefills support, NIM payment help, order tracking FAQ, cashback payout help"
+  ogType="website"
+  jsonLd={jsonLd}
+  titleKey="pageTitle.support"
+  activeKey="support"
+>
   <SupportPage client:load />
 </BaseLayout>

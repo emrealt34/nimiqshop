@@ -2,6 +2,12 @@
 import BaseLayout from '../layouts/Base.astro';
 import { OrderPage } from '../components/order/OrderPage';
 ---
-<BaseLayout title="Order — shop.nimiqbase.com" titleKey="pageTitle.order" activeKey="order">
+<BaseLayout
+  title="Order Details — NimShop"
+  description="Inspect live on-chain payment confirmation, fulfillment status, and receipt details for your NimShop order."
+  noindex={true}
+  titleKey="pageTitle.order"
+  activeKey="order"
+>
   <OrderPage client:load />
 </BaseLayout>

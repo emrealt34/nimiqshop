@@ -1,0 +1,40 @@
+{
+  "id": "/",
+  "name": "NimShop",
+  "short_name": "NimShop",
+  "description": "Shop gift cards, mobile top-ups and eSIMs with NIM via Nimiq Pay.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "en",
+  "theme_color": "#C94A29",
+  "background_color": "#F4ECE0",
+  "categories": ["shopping", "finance"],
+  "icons": [
+    {
+      "src": "/img/icon-64.png",
+      "sizes": "64x64",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/img/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

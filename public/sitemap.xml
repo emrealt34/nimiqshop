@@ -1,24 +1,395 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Canonical domain used for all URLs: https://shop.nimiqbase.com -->
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://shop.nimiqbase.com/</loc>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>hourly</changefreq>
     <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shop.nimiqbase.com/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://shop.nimiqbase.com/?lang=es" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://shop.nimiqbase.com/?lang=de" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://shop.nimiqbase.com/?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://shop.nimiqbase.com/?lang=pt" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://shop.nimiqbase.com/?lang=tr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shop.nimiqbase.com/" />
   </url>
   <url>
     <loc>https://shop.nimiqbase.com/activity.html</loc>
-    <changefreq>always</changefreq>
-    <priority>0.9</priority>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>hourly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shop.nimiqbase.com/activity.html?lang=en" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://shop.nimiqbase.com/activity.html?lang=es" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://shop.nimiqbase.com/activity.html?lang=de" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://shop.nimiqbase.com/activity.html?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://shop.nimiqbase.com/activity.html?lang=pt" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://shop.nimiqbase.com/activity.html?lang=tr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shop.nimiqbase.com/activity.html" />
   </url>
   <url>
-    <loc>https://shop.nimiqbase.com/orders.html</loc>
-    <changefreq>hourly</changefreq>
+    <loc>https://shop.nimiqbase.com/cashback.html</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shop.nimiqbase.com/cashback.html?lang=en" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://shop.nimiqbase.com/cashback.html?lang=es" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://shop.nimiqbase.com/cashback.html?lang=de" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://shop.nimiqbase.com/cashback.html?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://shop.nimiqbase.com/cashback.html?lang=pt" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://shop.nimiqbase.com/cashback.html?lang=tr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shop.nimiqbase.com/cashback.html" />
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/quiz.html</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shop.nimiqbase.com/quiz.html?lang=en" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://shop.nimiqbase.com/quiz.html?lang=es" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://shop.nimiqbase.com/quiz.html?lang=de" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://shop.nimiqbase.com/quiz.html?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://shop.nimiqbase.com/quiz.html?lang=pt" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://shop.nimiqbase.com/quiz.html?lang=tr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shop.nimiqbase.com/quiz.html" />
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/leaderboard.html</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shop.nimiqbase.com/leaderboard.html?lang=en" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://shop.nimiqbase.com/leaderboard.html?lang=es" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://shop.nimiqbase.com/leaderboard.html?lang=de" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://shop.nimiqbase.com/leaderboard.html?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://shop.nimiqbase.com/leaderboard.html?lang=pt" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://shop.nimiqbase.com/leaderboard.html?lang=tr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shop.nimiqbase.com/leaderboard.html" />
   </url>
   <url>
     <loc>https://shop.nimiqbase.com/support.html</loc>
-    <changefreq>daily</changefreq>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shop.nimiqbase.com/support.html?lang=en" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://shop.nimiqbase.com/support.html?lang=es" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://shop.nimiqbase.com/support.html?lang=de" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://shop.nimiqbase.com/support.html?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://shop.nimiqbase.com/support.html?lang=pt" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://shop.nimiqbase.com/support.html?lang=tr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shop.nimiqbase.com/support.html" />
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/status.html</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>hourly</changefreq>
     <priority>0.5</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shop.nimiqbase.com/status.html?lang=en" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://shop.nimiqbase.com/status.html?lang=es" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://shop.nimiqbase.com/status.html?lang=de" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://shop.nimiqbase.com/status.html?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://shop.nimiqbase.com/status.html?lang=pt" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://shop.nimiqbase.com/status.html?lang=tr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shop.nimiqbase.com/status.html" />
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=eSIM&amp;country=TR</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=eSIM&amp;country=US</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Amazon.com.tr&amp;country=TR</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Amazon.com&amp;country=US</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Hepsiburada&amp;country=TR</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Walmart&amp;country=US</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Getir&amp;country=TR</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Razer%20Gold%20USD&amp;country=US</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Koton&amp;country=TR</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Best%20Buy&amp;country=US</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=IKEA&amp;country=TR</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Nintendo%20eShop&amp;country=US</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Altinyildiz&amp;country=TR</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=StubHub&amp;country=US</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Bol.com&amp;country=TR</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=1%20800%20Flowers.com&amp;country=US</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Razer%20Gold%20USD&amp;country=TR</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Chewy&amp;country=US</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Razer%20Gold%20EUR&amp;country=TR</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Fanatics&amp;country=US</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=App%20Store%20%26%20iTunes&amp;country=TR</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Dominos&amp;country=US</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Google%20Play&amp;country=TR</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Etsy&amp;country=US</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Steam&amp;country=TR</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Aerie&amp;country=US</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=PlayStation%20Store&amp;country=TR</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=IKEA&amp;country=US</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Xbox&amp;country=TR</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Wayfair&amp;country=US</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Razer%20Gold%20TRY&amp;country=TR</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Tango&amp;country=US</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Roblox&amp;country=TR</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Fandango&amp;country=US</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=League%20Of%20Legends&amp;country=TR</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=1%20800%20Baskets.com&amp;country=US</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=PUBG%20Mobile&amp;country=TR</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Shell&amp;country=US</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Minecraft&amp;country=TR</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=MLB%20Shop&amp;country=US</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Unipin&amp;country=TR</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Shipt&amp;country=US</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Free%20Fire&amp;country=TR</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Canvaspop&amp;country=US</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Apex%20Legends%20for%20XBOX&amp;country=TR</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=GCodes%20Global%20Everything&amp;country=US</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Wolfteam&amp;country=TR</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Conoco&amp;country=US</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=Minecraft%20Minecoins&amp;country=TR</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shop.nimiqbase.com/product.html?family=NHL%20Shop&amp;country=US</loc>
+    <lastmod>2026-10-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
   </url>
 </urlset>

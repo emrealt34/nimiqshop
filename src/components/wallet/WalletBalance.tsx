@@ -80,14 +80,17 @@ export function nimShortText(n: number): string {
 export function WalletBalance({
   variant = 'line',
   targetNim = 0,
+  quantity = 1,
   targetTotal = false,
   signInHint = false,
   showVerdict = true,
   className = '',
 }: {
   variant?: 'card' | 'line' | 'chip';
-  /** NIM price of the thing being bought: one item, or the whole cart. */
+  /** NIM price of the thing being bought: one item (when targetTotal=false), or the whole cart. */
   targetNim?: number;
+  /** Currently selected quantity when targetTotal=false (default 1). */
+  quantity?: number;
   /** true → the target is a total ("covers this order"), false → a unit. */
   targetTotal?: boolean;
   /** Show the "sign in to see it" nudge when the wallet is unknown. */
@@ -145,24 +148,41 @@ export function WalletBalance({
   const verdict = (() => {
     if (!ready || state.partial || !(targetNim > 0)) return null;
     /* Affordability is decided on SPENDABLE NIM only (staked NIM cannot pay),
-       and with the 1% cushion the shop keeps on every verdict — see
-       the cushion (requiredNim): an exact comparison promises something the wallet's own fee
+       and with the spend cushion the shop keeps on every verdict — see
+       requiredNim: an exact comparison promises something the wallet's own fee
        and the next rate tick can take away, and the buyer pays for that with a
        refused payment. The DISPLAYED balance is never adjusted. */
-    const units = affordableUnits(state.availableNim, targetNim);
-    const missing = Math.max(0, requiredNim(targetNim) - state.availableNim);
-    /* Inside the cushion the balance covers the price but may not cover the
-       wallet's fees. Saying "covers" there is a promise Pay can break, so the
-       buyer is warned instead. */
-    const tight = isTight(targetNim, state.availableNim);
     if (targetTotal) {
+      const missing = Math.max(0, requiredNim(targetNim) - state.availableNim);
+      /* Inside the cushion the balance covers the price but may not cover the
+         wallet's fees. Saying "covers" there is a promise Pay can break, so the
+         buyer is warned instead. */
+      const tight = isTight(targetNim, state.availableNim);
       if (coversTarget(targetNim, state.availableNim)) return { ok: true, text: t('wallet.enough') };
       if (tight) return { ok: false, text: t('wallet.tight') };
       return { ok: false, text: t('wallet.short', { nim: nimShortText(missing) }) };
     }
-    if (units >= 1) return { ok: true, text: t('wallet.afford', { count: units }) };
-    if (tight) return { ok: false, text: t('wallet.tight') };
-    return { ok: false, text: t('wallet.short', { nim: nimShortText(missing) }) };
+    // Unit mode: max affordable count ALWAYS uses the single-unit price
+    // (targetNim), never the multiplied total, while shortfall/tight checks
+    // evaluate the currently selected quantity (targetNim * selectedQty).
+    const selectedQty = Math.max(1, Math.floor(Number(quantity) || 1));
+    const units = affordableUnits(state.availableNim, targetNim);
+    const totalNim = targetNim * selectedQty;
+    const totalMissing = Math.max(0, requiredNim(totalNim) - state.availableNim);
+    const totalTight = isTight(totalNim, state.availableNim);
+    if (units >= selectedQty) {
+      return { ok: true, text: t('wallet.afford', { count: units }) };
+    }
+    const exceedText = totalTight
+      ? t('wallet.tight')
+      : t('wallet.short', { nim: nimShortText(totalMissing) });
+    if (units >= 2) {
+      return { ok: false, text: `${exceedText} · ${t('wallet.afford', { count: units })}` };
+    }
+    if (units === 1 && selectedQty > 1) {
+      return { ok: false, text: `${exceedText} · ${t('wallet.affordMax', { count: 1 })}` };
+    }
+    return { ok: false, text: exceedText };
   })();
 
   const localCurrency = localCurrencyCode();

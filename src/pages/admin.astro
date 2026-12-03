@@ -2,6 +2,11 @@
 import BaseLayout from '../layouts/Base.astro';
 import { AdminPage } from '../components/admin/AdminPage';
 ---
-<BaseLayout title="Operator console — shop.nimiqbase.com" activeKey="none">
+<BaseLayout
+  title="Operator Console — NimShop"
+  description="Restricted operator console for NimShop administration and diagnostics."
+  noindex={true}
+  activeKey="none"
+>
   <AdminPage client:load />
 </BaseLayout>

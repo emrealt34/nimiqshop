@@ -2,6 +2,12 @@
 import BaseLayout from '../layouts/Base.astro';
 import { ProfilePage } from '../components/profile/ProfilePage';
 ---
-<BaseLayout title="Your account — shop.nimiqbase.com" titleKey="pageTitle.profile" activeKey="profile">
+<BaseLayout
+  title="Your Account — NimShop"
+  description="Manage your connected Nimiq wallet, cashback preferences, and NimShop account settings."
+  noindex={true}
+  titleKey="pageTitle.profile"
+  activeKey="profile"
+>
   <ProfilePage client:load />
 </BaseLayout>

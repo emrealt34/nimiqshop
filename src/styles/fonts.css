@@ -35,14 +35,12 @@
  */
 
 /* Nunito — body copy, UI, prices. Variable wght 200..1000, latin + Turkish.
- * font-display:optional — see the note above the fallbacks: text either uses
- * the real face from the first paint (cached, or fast enough to win the ~100 ms
- * window the woff2 preload opens). Owner verdict 2026-10-05: `optional` could
- * lock an ENTIRE pageview into the fallback face whenever the ~100 ms window
- * was missed (cold edge, evicted mobile cache) — that is exactly the
- * "fonts suddenly went cheap" bug he kept seeing mid-session. With `swap` the
- * real face always wins the moment it lands; the metric-matched fallback
- * below keeps the brief cold-load window layout-neutral. */
+ * Owner verdict 2026-10-05: `optional` could lock an ENTIRE pageview into the
+ * fallback face whenever the ~100 ms window was missed (cold edge, evicted
+ * mobile cache) — that is exactly the "fonts suddenly went cheap" bug he kept
+ * seeing mid-session. With `swap` the real face always wins the moment it
+ * lands; the metric-matched fallback below keeps the brief cold-load window
+ * layout-neutral and eliminates FOIT. */
 @font-face {
   font-family: "NunitoLocal";
   font-style: normal;
@@ -55,8 +53,8 @@
     U+2260, U+2264-2265, U+2713, U+FEFF, U+FFFD;
 }
 
-/* Fraunces — display serif: headings, brand, prices (preloaded; optional for
- * the same no-late-swap reason as Nunito). */
+/* Fraunces — display serif: headings, brand, prices (preloaded; uses swap with
+ * metric-matched fallbacks below to prevent FOIT and keep CLS near zero). */
 @font-face {
   font-family: "FrauncesLocal";
   font-style: normal;
@@ -104,6 +102,7 @@
  */
 @font-face {
   font-family: "Nunito Fallback";
+  font-display: swap;
   src: local("Liberation Sans"), local("Arial"), local("Helvetica");
   ascent-override: 101.1%;
   descent-override: 35.3%;
@@ -131,6 +130,7 @@
  * fallback's, so the vertical rhythm is identical whichever face is in use. */
 @font-face {
   font-family: "Nunito Fallback DejaVu";
+  font-display: swap;
   src: local("DejaVu Sans");
   ascent-override: 101.1%;
   descent-override: 35.3%;
@@ -140,6 +140,7 @@
 
 @font-face {
   font-family: "Fraunces Fallback";
+  font-display: swap;
   src: local("Liberation Serif"), local("Times New Roman"), local("Times");
   ascent-override: 97.8%;
   descent-override: 25.5%;
@@ -188,6 +189,7 @@
  * names the exact element that moved, on whatever font the runner has. */
 @font-face {
   font-family: "Nunito Fallback Roboto";
+  font-display: swap;
   src: local("Roboto");
   ascent-override: 101.1%;
   descent-override: 35.3%;
@@ -197,6 +199,7 @@
 
 @font-face {
   font-family: "Nunito Fallback Noto";
+  font-display: swap;
   src: local("Noto Sans");
   ascent-override: 101.1%;
   descent-override: 35.3%;
@@ -206,6 +209,7 @@
 
 @font-face {
   font-family: "Fraunces Fallback Noto";
+  font-display: swap;
   src: local("Noto Serif");
   ascent-override: 97.8%;
   descent-override: 25.5%;
@@ -215,6 +219,7 @@
 
 @font-face {
   font-family: "Fraunces Fallback DejaVu";
+  font-display: swap;
   src: local("DejaVu Serif");
   ascent-override: 97.8%;
   descent-override: 25.5%;

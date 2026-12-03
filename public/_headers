@@ -95,6 +95,19 @@
 /img/*
   Cache-Control: public, max-age=31536000, immutable
 
+# PWA manifest and crawler metadata — short-to-medium TTL with
+# stale-while-revalidate so updates propagate quickly without hurting repeat
+# visits or crawler fetch budgets.
+/manifest.webmanifest
+  Content-Type: application/manifest+json; charset=utf-8
+  Cache-Control: public, max-age=86400, stale-while-revalidate=3600
+
+/sitemap.xml
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/robots.txt
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
 # The offline fallback catalog is a build artifact refreshed on deploy; a day
 # is long enough to matter and short enough to self-correct.
 /fallback-catalog/*
@@ -105,6 +118,30 @@
   Cache-Control: public, max-age=0, must-revalidate
 /data/market/*
   Cache-Control: public, max-age=0, must-revalidate
+
+# ---- Search crawler indexing controls (X-Robots-Tag) ---------------------
+# Keep private, transactional, session-specific, and API routes out of search
+# engine indexes while preserving crawl budget for public catalog pages.
+/admin*
+  X-Robots-Tag: noindex, nofollow
+
+/orders*
+  X-Robots-Tag: noindex, nofollow
+
+/order*
+  X-Robots-Tag: noindex, nofollow
+
+/cart*
+  X-Robots-Tag: noindex, nofollow
+
+/profile*
+  X-Robots-Tag: noindex, nofollow
+
+/track*
+  X-Robots-Tag: noindex, nofollow
+
+/api/*
+  X-Robots-Tag: noindex, nofollow
 
 # Legacy paths, kept so a deployment that still emits them does not regress
 # into "cache a bundle that is not hashed". Harmless no-ops on this build.

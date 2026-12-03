@@ -54,3 +54,11 @@ __pycache__/
 .catalog-stock-state.json
 !scripts/data/
 !scripts/data/stock-state.json
+
+# Rust backend & SQLite WAL artifacts
+target/
+backend-rust/target/
+backend-rust/crates/*/target/
+*.db
+*.db-wal
+*.db-shm

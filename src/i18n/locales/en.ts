@@ -2041,6 +2041,7 @@ const en = {
     refresh: 'Refresh balance',
     mismatch: 'Nimiq Pay reported a different figure; the value read from the chain is shown.',
     afford: { one: 'Your balance covers one of these', other: 'Your balance covers up to {{count}} of these' },
+    affordMax: 'Max {{count}} with your balance',
     enough: 'Your balance covers this order',
     tight: 'Your balance covers the price but not the fee margin, so the payment may fail.',
     short: 'You are {{nim}} NIM short',

@@ -1,3 +1,4 @@
+const SAFE_COUNTRY_RE = /^[A-Z]{2}$/;
 // Pages executes only /api/*; Astro HTML and assets remain static.
 // Fixed upstream: never accept a destination URL from the browser.
 const UPSTREAM = 'https://shopapi.nimiqbase.com';
