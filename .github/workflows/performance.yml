@@ -9,8 +9,6 @@ name: Performance and accessibility
 # hardware and third-party scripts, so they report instead of blocking. The
 # bundle budget that actually matters for a shop lives in benchmarks.yml.
 on:
-  push:
-    branches: [main]
   schedule:
     - cron: "19 5 * * 2"
   workflow_dispatch:

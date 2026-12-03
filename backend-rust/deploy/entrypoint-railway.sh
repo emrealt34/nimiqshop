@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Railway build trigger: atomic BadgerDB->SQLite v2
 
 SQLITE_PATH="${SQLITE_PATH:-${DB_PATH:-/data/nimiqshop.db}}"
 BADGER_DIR="${BADGER_DIR:-/data/badger}"

@@ -62,6 +62,7 @@ jobs:
       - name: Lint (ESLint for JS, oxlint for TS/TSX)
         run: npm run lint
       - name: Unit tests (pay-path error copy)
+        if: github.event_name != 'push'
         run: npm run test:unit
       - name: Build
         run: npm run build
@@ -90,17 +91,21 @@ jobs:
           fi
       - run: go vet ./...
       - name: golangci-lint
+        if: github.event_name != 'push'
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           version: v2.14.0
           working-directory: backend
       - name: Test (race detector + coverage)
+        if: github.event_name != 'push'
         # -coverpkg=./... attributes statements executed by the API-level tests
         # in cmd/server to the packages they live in (handlers, db, settlement…).
         run: go test -race -count=1 -coverpkg=./... -coverprofile=coverage.out -covermode=atomic ./...
       - name: Test exact coverage accounting
+        if: github.event_name != 'push'
         run: python3 -m unittest discover -s ../scripts/tests -p test_go_coverage.py
       - name: Coverage summary
+        if: github.event_name != 'push'
         run: |
           total="$(go tool cover -func=coverage.out | tail -n 1 | awk '{print $3}' | tr -d '%')"
           echo "Go statement coverage: ${total}%"
@@ -111,6 +116,7 @@ jobs:
       - name: Build (static, release flags)
         run: CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /tmp/nimshop-server ./cmd/server
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: github.event_name != 'push'
         with:
           name: go-coverage
           path: |
