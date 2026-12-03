@@ -1,3 +1,10 @@
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "backend-rust/Dockerfile"
+watchPatterns = ["backend-rust/**", "railway.toml"]
+
 [deploy]
+healthcheckPath = "/api/health"
+healthcheckTimeout = 60
 restartPolicyType = "ALWAYS"
 restartPolicyMaxRetries = 10

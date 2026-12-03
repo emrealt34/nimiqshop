@@ -225,9 +225,17 @@ pub async fn site_config(State(state): State<Arc<AppState>>) -> AppResult<Json<V
 
 /// MED-01 remediation: ultra-fast, zero-STW health endpoint that does not leak internal memory posture.
 pub async fn health(State(state): State<Arc<AppState>>) -> Json<Value> {
+    let commit = std::env::var("RAILWAY_GIT_COMMIT_SHA")
+        .ok()
+        .map(|s| s.chars().take(12).collect::<String>())
+        .unwrap_or_default();
     Json(json!({
+        "ok": true,
         "status": "ok",
         "engine": "rust-axum",
-        "uptime_secs": state.started_at.elapsed().as_secs()
+        "uptime_secs": state.started_at.elapsed().as_secs(),
+        "runtime": {
+            "commit": commit
+        }
     }))
 }

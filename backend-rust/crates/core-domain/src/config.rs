@@ -142,10 +142,27 @@ impl AppConfig {
             None => return Err(ConfigError::MissingSecret("JWT_SECRET")),
         };
 
-        let listen_addr = get("LISTEN_ADDR").unwrap_or_else(|| "127.0.0.1:8080".to_string());
+        let raw_listen = get("LISTEN_ADDR")
+            .or_else(|| get("PORT").map(|p| format!("0.0.0.0:{p}")))
+            .unwrap_or_else(|| "127.0.0.1:8080".to_string());
+        let listen_addr = if raw_listen.starts_with(':') {
+            format!("0.0.0.0{raw_listen}")
+        } else {
+            raw_listen
+        };
         let static_dir = get("STATIC_DIR");
         let sqlite_path = get("SQLITE_PATH")
             .or_else(|| get("DB_PATH"))
+            .or_else(|| {
+                get("BADGER_DIR").map(|b| {
+                    std::path::Path::new(&b)
+                        .parent()
+                        .unwrap_or_else(|| std::path::Path::new("/data"))
+                        .join("nimiqshop.db")
+                        .to_string_lossy()
+                        .into_owned()
+                })
+            })
             .unwrap_or_else(|| "./data/nimiqshop.db".to_string());
         let sqlite_pool_size = parse_u32_bounded(
             "SQLITE_POOL_SIZE",
