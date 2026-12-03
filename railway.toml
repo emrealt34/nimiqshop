@@ -1,10 +1,10 @@
 [build]
 builder = "DOCKERFILE"
-dockerfilePath = "backend-rust/Dockerfile"
-watchPatterns = ["backend-rust/**", "railway.toml"]
+dockerfilePath = "backend/Dockerfile.railway"
+watchPatterns = ["backend/**", "railway.toml"]
 
 [deploy]
-startCommand = "/app/entrypoint-railway.sh"
+startCommand = "/app/nimshop-server"
 healthcheckPath = "/api/health"
 healthcheckTimeout = 60
 restartPolicyType = "ALWAYS"
