@@ -5134,3 +5134,22 @@ label.oos-toggle {
     line-height: 1.5 !important;
   }
 }
+
+/* ---- 4. Separation Between Buy CTA Button and Cashback Banner Below It ---- */
+.product-buy-actions {
+  margin-bottom: 18px !important;
+}
+
+.product-buy-actions + .come-back,
+.product-buy-actions ~ .come-back,
+.come-back.mt-2 {
+  margin-top: 20px !important;
+}
+
+@media (max-width: 768px) {
+  .product-buy-actions + .come-back,
+  .product-buy-actions ~ .come-back,
+  .come-back.mt-2 {
+    margin-top: 20px !important;
+  }
+}

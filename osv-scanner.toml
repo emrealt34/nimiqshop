@@ -119,11 +119,3 @@ minimatch.escape() output can match more or less than the literal input; fixed
 in minimatch 11.0.8 (semver-major, no 10.x patch). Not reachable in the shipped
 static Astro bundle or backend runtime. Retire when eslint accepts minimatch >= 11.
 """
-
-[[IgnoredVulns]]
-id = "GHSA-c859-jr93-m5j4"
-ignoreUntil = 2027-01-31
-reason = """
-Alias for CVE-2026-140006 (minimatch 10.2.6 via dev-only ESLint). Not reachable
-in the shipped static Astro bundle or backend runtime.
-"""

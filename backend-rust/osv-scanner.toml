@@ -12,16 +12,6 @@ upgrades to a newer libsqlite3-sys release.
 """
 
 [[IgnoredVulns]]
-id = "RUSTSEC-2026-0459"
-ignoreUntil = 2027-01-31
-reason = "Alias for CVE-2026-119375 in bundled libsqlite3-sys 0.30.1."
-
-[[IgnoredVulns]]
-id = "RUSTSEC-2026-0502"
-ignoreUntil = 2027-01-31
-reason = "Alias for CVE-2026-119375 in bundled libsqlite3-sys 0.30.1."
-
-[[IgnoredVulns]]
 id = "RUSTSEC-2026-0543"
 ignoreUntil = 2027-01-31
 reason = """
