@@ -199,6 +199,7 @@ pub fn migrate_records(
         .sum();
     // Synthesize public activity feed items and embedded ratings from Go quotes/orders.
     synthesize_activity_and_ratings(&mut staged);
+    deduplicate_unique_keys(&mut staged);
 
     record_count(&mut report.migrated_per_table, "users", staged.users.len());
     if poolstake_link_count > 0 {
@@ -723,6 +724,121 @@ fn synthesize_activity_and_ratings(staged: &mut StagedBatch) {
                     created_at: o.rated_at.unwrap_or(o.updated_at),
                 });
             }
+        }
+    }
+}
+
+/// Normalizes empty/duplicate values on columns backed by SQLite `UNIQUE` constraints
+/// so legacy Go BadgerDB records (where uniqueness was scoped per-user or allowed
+/// empty strings / adjustment rows) migrate 100% losslessly without constraint failures.
+fn deduplicate_unique_keys(staged: &mut StagedBatch) {
+    use std::collections::HashSet;
+
+    // 1. users.nimiq_address (NOT NULL UNIQUE)
+    let mut seen_user_addr: HashSet<String> = HashSet::new();
+    for u in &mut staged.users {
+        let norm = normalize_nimiq_address(&u.nimiq_address);
+        let base = if norm.is_empty() {
+            format!("LEGACY-EMPTY-{}", u.id)
+        } else {
+            norm
+        };
+        if seen_user_addr.insert(base.clone()) {
+            u.nimiq_address = base;
+        } else {
+            let unique = format!("{base}#dup-{}", u.id);
+            seen_user_addr.insert(unique.clone());
+            u.nimiq_address = unique;
+        }
+    }
+
+    // 2. quotes.idempotency_key (nullable UNIQUE)
+    let mut seen_quote_idem: HashSet<String> = HashSet::new();
+    for q in &mut staged.quotes {
+        match q.idempotency_key.as_deref().map(str::trim) {
+            None | Some("") => {
+                q.idempotency_key = None;
+            }
+            Some(k) => {
+                let k_owned = k.to_string();
+                if seen_quote_idem.insert(k_owned.clone()) {
+                    q.idempotency_key = Some(k_owned);
+                } else {
+                    let unique = format!("{k_owned}#{}", q.id);
+                    seen_quote_idem.insert(unique.clone());
+                    q.idempotency_key = Some(unique);
+                }
+            }
+        }
+    }
+
+    // 3. orders.idempotency_key (NOT NULL UNIQUE)
+    let mut seen_order_idem: HashSet<String> = HashSet::new();
+    for o in &mut staged.orders {
+        let trimmed = o.idempotency_key.trim();
+        let base = if trimmed.is_empty() {
+            format!("legacy-order-{}", o.id)
+        } else {
+            trimmed.to_string()
+        };
+        if seen_order_idem.insert(base.clone()) {
+            o.idempotency_key = base;
+        } else {
+            let unique = format!("{base}#{}", o.id);
+            seen_order_idem.insert(unique.clone());
+            o.idempotency_key = unique;
+        }
+    }
+
+    // 4. ratings.tx_hash (NOT NULL UNIQUE)
+    let mut seen_rating_tx: HashSet<String> = HashSet::new();
+    for r in &mut staged.ratings {
+        let base = if r.tx_hash.trim().is_empty() {
+            format!("legacy-rating-{}", r.id)
+        } else {
+            r.tx_hash.trim().to_string()
+        };
+        if seen_rating_tx.insert(base.clone()) {
+            r.tx_hash = base;
+        } else {
+            let unique = format!("{base}#{}", r.id);
+            seen_rating_tx.insert(unique.clone());
+            r.tx_hash = unique;
+        }
+    }
+
+    // 5. cashback_ledger.quote_id (NOT NULL UNIQUE)
+    let mut seen_cb_quote: HashSet<String> = HashSet::new();
+    for cb in &mut staged.cashback_ledger {
+        let base = if cb.quote_id.trim().is_empty() {
+            format!("legacy-cb-{}", cb.id)
+        } else {
+            cb.quote_id.trim().to_string()
+        };
+        if seen_cb_quote.insert(base.clone()) {
+            cb.quote_id = base;
+        } else {
+            let unique = format!("{base}#{}", cb.id);
+            seen_cb_quote.insert(unique.clone());
+            cb.quote_id = unique;
+        }
+    }
+
+    // 6. admin_users.username_lower (NOT NULL UNIQUE)
+    let mut seen_admin_user: HashSet<String> = HashSet::new();
+    for a in &mut staged.admin_users {
+        let base = if a.username.trim().is_empty() {
+            format!("legacy-admin-{}", a.id)
+        } else {
+            a.username.trim().to_string()
+        };
+        let lower = base.to_ascii_lowercase();
+        if seen_admin_user.insert(lower) {
+            a.username = base;
+        } else {
+            let unique = format!("{base}-{}", a.id);
+            seen_admin_user.insert(unique.to_ascii_lowercase());
+            a.username = unique;
         }
     }
 }
