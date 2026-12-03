@@ -1,0 +1,38 @@
+# Documented exceptions for backend-rust/Cargo.lock transitive advisories
+# pending upstream major crate upgrades.
+
+[[IgnoredVulns]]
+id = "GHSA-72w2-rjgg-q729"
+ignoreUntil = 2027-01-31
+reason = """
+CVE-2026-119375 / RUSTSEC-2026-0459 / RUSTSEC-2026-0502 in bundled
+libsqlite3-sys 0.30.1 (pulled by rusqlite 0.32). All SQLite queries in
+crates/storage are strictly parameterized and local-only; retire when rusqlite
+upgrades to a newer libsqlite3-sys release.
+"""
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0459"
+ignoreUntil = 2027-01-31
+reason = "Alias for CVE-2026-119375 in bundled libsqlite3-sys 0.30.1."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0502"
+ignoreUntil = 2027-01-31
+reason = "Alias for CVE-2026-119375 in bundled libsqlite3-sys 0.30.1."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0543"
+ignoreUntil = 2027-01-31
+reason = """
+chrono 0.4.45 advisory in backend-rust/Cargo.lock; retire on next patched
+chrono release.
+"""
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0620"
+ignoreUntil = 2027-01-31
+reason = """
+curve25519-dalek 4.1.3 transitive pin in backend-rust/Cargo.lock; retire when
+upstream ed25519-dalek moves cleanly to curve25519-dalek 5.x.
+"""

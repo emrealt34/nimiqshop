@@ -993,7 +993,7 @@ export function ProductPage() {
         {soldOut && (
           <div role="status" className="oos-banner" style={{ marginTop: 12, padding: '10px 12px', borderRadius: 10, background: 'var(--scrim, rgba(20, 16, 12, 0.78))', color: 'var(--on-scrim, #FFF6E8)', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', textAlign: 'center', fontSize: 'var(--fs-sm)' }}>{t('shop.outOfStock')}</div>
         )}
-        <div className="mt-3 row" style={{ gap: '12px' }}>
+        <div className="product-buy-actions mt-3 row" style={{ gap: '12px' }}>
           <button className="btn btn-outline btn-block btn-lg" onClick={doAddToCart} disabled={blocked} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', justifyContent: 'center', opacity: blocked ? 0.5 : 1 }}>
             <Icon name="bag" size={14} />
             <span className="btn-label">{t('productPage.addToCart')}</span>

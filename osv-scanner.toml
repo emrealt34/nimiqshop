@@ -108,11 +108,22 @@ Retire this entry the moment eslint and @eslint/eslintrc accept minimatch >= 11
 # what event should retire this entry.
 # """
 
+# Added 2026-12-03 — GHSA-c859-jr93-m5j4 / CVE-2026-140006, minimatch < 11.0.8.
+# Same dev-only ESLint pin as CVE-2026-118764 above; fixed only in 11.x.
 [[IgnoredVulns]]
-id = "GHSA-ghv9-86vm-4v8m"
+id = "CVE-2026-140006"
+ignoreUntil = 2027-01-31 # re-check on every eslint bump; retire when ^11 is in range
+reason = """
+minimatch 10.2.6 (dev-only via eslint, same pin as CVE-2026-118764 above).
+minimatch.escape() output can match more or less than the literal input; fixed
+in minimatch 11.0.8 (semver-major, no 10.x patch). Not reachable in the shipped
+static Astro bundle or backend runtime. Retire when eslint accepts minimatch >= 11.
+"""
+
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
 ignoreUntil = 2027-01-31
 reason = """
-cross-spawn < 8.0.0 (Windows batch file command injection) is a dev-only transitive dependency in package-lock.json.
-Not reachable in the shipped static Astro bundle or Linux production runtime.
-Retire once upstream eslint/playwright dev dependencies accept cross-spawn >= 8.
+Alias for CVE-2026-140006 (minimatch 10.2.6 via dev-only ESLint). Not reachable
+in the shipped static Astro bundle or backend runtime.
 """
