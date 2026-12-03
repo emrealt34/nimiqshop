@@ -9,6 +9,7 @@ import (
 	"nimiqshop/internal/settlement"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/valyala/fasthttp"
@@ -42,27 +43,50 @@ func adminLimit(ctx *fasthttp.RequestCtx) int {
 
 // AdminDashboard returns bounded operational counters.
 func (h *Handlers) AdminDashboard(ctx *fasthttp.RequestCtx) {
-	users, err := h.Store.CountUsers()
-	if err != nil {
-		adminStoreError(ctx)
-		return
+	now := time.Now().UTC()
+	var (
+		users            int
+		awaitingPay      int
+		manualReview     int
+		ordersProcessing int
+		openTickets      int
+		settings         db.AdminSettings
+		players          db.PlayerStats
+		queue            map[string]db.CashbackQueueStat
+		countries        []db.CountryStat
+		host             map[string]any
+		wallet           adminCashbackWalletView
+		errUsers         error
+		errAwaiting      error
+		errManual        error
+		errProcessing    error
+		errSettings      error
+		errPlayers       error
+		errQueue         error
+		errCountries     error
+	)
+
+	var wg sync.WaitGroup
+	wg.Add(10)
+	go func() { defer wg.Done(); users, errUsers = h.Store.CountUsers() }()
+	go func() { defer wg.Done(); awaitingPay, errAwaiting = h.Store.CountQuotesByStatus("awaiting_payment") }()
+	go func() { defer wg.Done(); manualReview, errManual = h.Store.CountQuotesByStatus("manual_review") }()
+	go func() { defer wg.Done(); ordersProcessing, errProcessing = h.Store.CountOrdersByStatus("processing") }()
+	go func() { defer wg.Done(); openTickets, _ = h.Store.CountOpenSupportTickets() }()
+	go func() { defer wg.Done(); settings, errSettings = h.Store.GetAdminSettings(0) }()
+	go func() { defer wg.Done(); players, errPlayers = h.Store.PlayerStats(now) }()
+	go func() { defer wg.Done(); queue, errQueue = h.Store.CashbackQueueStats() }()
+	go func() { defer wg.Done(); countries, errCountries = h.Store.CountryStats(now) }()
+	go func() { defer wg.Done(); host = hostMetrics(); wallet = h.adminCashbackWallet() }()
+	wg.Wait()
+
+	for _, err := range []error{errUsers, errAwaiting, errManual, errProcessing, errSettings, errPlayers, errQueue, errCountries} {
+		if err != nil {
+			adminStoreError(ctx)
+			return
+		}
 	}
-	awaitingPay, err := h.Store.CountQuotesByStatus("awaiting_payment")
-	if err != nil {
-		adminStoreError(ctx)
-		return
-	}
-	manualReview, err := h.Store.CountQuotesByStatus("manual_review")
-	if err != nil {
-		adminStoreError(ctx)
-		return
-	}
-	ordersProcessing, err := h.Store.CountOrdersByStatus("processing")
-	if err != nil {
-		adminStoreError(ctx)
-		return
-	}
-	openTickets, _ := h.Store.CountOpenSupportTickets()
+
 	// QueueStats dereferences its receiver, so a deployment wired without a
 	// supplier client would panic here instead of showing an empty queue.
 	var crQueue cryptorefills.QueueStats
@@ -70,43 +94,10 @@ func (h *Handlers) AdminDashboard(ctx *fasthttp.RequestCtx) {
 		crQueue = h.CR.QueueStats()
 	}
 
-	settings, err := h.Store.GetAdminSettings(0)
-	if err != nil {
-		adminStoreError(ctx)
-		return
-	}
-
-	// Players: registration + activity counters for the console header.
-	players, perr := h.Store.PlayerStats(time.Now().UTC())
-	if perr != nil {
-		adminStoreError(ctx)
-		return
-	}
-	// Cashback payment queue: one bucket per payout status, with the NIM
-	// sitting in it and how long the oldest row has been waiting.
-	queue, qerr := h.Store.CashbackQueueStats()
-	if qerr != nil {
-		adminStoreError(ctx)
-		return
-	}
-
-	// Country ranking: where the shop's customers actually are, from the
-	// country recorded on their visits. Customers the edge could not place are
-	// reported as their own count so the ranking never silently loses people.
-	countries, cerr := h.Store.CountryStats(time.Now().UTC())
-	if cerr != nil {
-		adminStoreError(ctx)
-		return
-	}
 	placed := 0
 	for _, c := range countries {
 		placed += c.Users
 	}
-
-	// Host metrics: CPU, memory, disk and network on the machine running this
-	// API — one operator question ("is it us or the supplier?") that used to
-	// need a hosting dashboard. Best-effort: a host without /proc reports why.
-	host := hostMetrics()
 
 	response := map[string]any{
 		"users": users,
@@ -118,16 +109,12 @@ func (h *Handlers) AdminDashboard(ctx *fasthttp.RequestCtx) {
 			"cr_supplier_queued":      crQueue.Queued,
 			"cr_queue_actors":         crQueue.Actors,
 		},
-		"players":   adminPlayerView(players),
-		"countries": adminCountryView(countries, users-placed),
-		"host":      host,
-		// The database's memory footprint, from the database itself: budget,
-		// where the budget came from, and the caches it actually opened with.
-		// Shown next to the host numbers so "why is this box using that much?"
-		// has an answer inside the console.
+		"players":         adminPlayerView(players),
+		"countries":       adminCountryView(countries, users-placed),
+		"host":            host,
 		"memory":          db.MemoryReport(),
 		"cashback_queue":  adminCashbackQueueView(queue),
-		"cashback_wallet": h.adminCashbackWallet(),
+		"cashback_wallet": wallet,
 		"settings":        map[string]any{"updated_at": settings.UpdatedAt, "updated_by": settings.UpdatedBy, "note": "pricing margin is set by the supplier; no local margin"},
 		"payment":         map[string]any{"rail": "cryptorefills", "custody": false, "note": "customer pays the supplier's one-time wallet address with stablecoins; Cryptorefills is merchant of record"},
 	}
@@ -259,51 +246,72 @@ func (h *Handlers) AdminListUsers(ctx *fasthttp.RequestCtx) {
 		return
 	}
 	baseBps := 0
+	stakerBaseBps := 0
 	settings, serr := h.Store.GetAdminSettings(0)
 	if serr == nil {
 		baseBps = settings.EffectiveCashbackBps()
+		stakerBaseBps = settings.EffectiveStakerCashbackBps()
 	}
-	out := make([]map[string]any, 0, len(rows))
-	// net/http dial workers can outlive a completed request. Do not retain the
-	// pooled fasthttp RequestCtx (including its mutable user values) in them.
-	lookupCtx, cancelLookup := context.WithTimeout(context.Background(), 5*time.Second)
+
+	out := make([]map[string]any, len(rows))
+	now := time.Now().UTC()
+	// Bound total external staking lookups so the customer list stays snappy
+	// even when many wallets are uncached or the pool API is slow.
+	lookupCtx, cancelLookup := context.WithTimeout(context.Background(), 1500*time.Millisecond)
 	defer cancelLookup()
-	for _, row := range rows {
-		view := adminUserView(row.User)
-		view["order_count"] = row.Agg.OrderCount
-		view["quote_count"] = row.Agg.QuoteCount
-		view["spend_usd"] = float64(row.Agg.SpendMicroUSD) / 1_000_000
-		view["spend_micro_usd"] = row.Agg.SpendMicroUSD
-		view["cashback_paid_nim"] = float64(row.Agg.CashbackPaidLuna) / 100_000
-		view["cashback_pending_nim"] = float64(row.Agg.CashbackPendingLuna) / 100_000
-		view["cashback_count"] = row.Agg.CashbackCount
-		view["cashback_boosted_count"] = row.Agg.CashbackBoostedCount
-		view["cashback_skipped"] = row.Agg.CashbackSkipped
-		view["last_order_at"] = nilIfZero(row.Agg.LastOrderAt)
-		view["last_activity_at"] = nilIfZero(row.Agg.LastActivityAt)
-		view["last_cashback_at"] = nilIfZero(row.Agg.LastCashbackAt)
-		view["last_cashback_bps"] = row.Agg.LastCashbackBps
-		view["last_cashback_percent"] = float64(row.Agg.LastCashbackBps) / 100.0
-		view["last_cashback_source"] = row.Agg.LastCashbackSource
-		view["last_cashback_code"] = row.Agg.LastCashbackCode
-		rowBase := baseBps
-		if h.Pool != nil {
-			// Per-user: the staker base applies when the wallet is staked.
-			// The operator's admin-set StakerBaseBps overrides the pool's
-			// number so the console shows what the shop will actually pay.
-			if st := h.Store.UserStakerStake(lookupCtx, row.ID); st.Staked {
-				st.BaseBps = settings.EffectiveStakerCashbackBps()
-				rowBase = st.EffectiveBaseBps(baseBps)
+
+	const maxWorkers = 8
+	sem := make(chan struct{}, maxWorkers)
+	var wg sync.WaitGroup
+
+	for i, row := range rows {
+		i, row := i, row
+		wg.Add(1)
+		sem <- struct{}{}
+		go func() {
+			defer wg.Done()
+			defer func() { <-sem }()
+
+			view := adminUserView(row.User)
+			view["order_count"] = row.Agg.OrderCount
+			view["quote_count"] = row.Agg.QuoteCount
+			view["spend_usd"] = float64(row.Agg.SpendMicroUSD) / 1_000_000
+			view["spend_micro_usd"] = row.Agg.SpendMicroUSD
+			view["cashback_paid_nim"] = float64(row.Agg.CashbackPaidLuna) / 100_000
+			view["cashback_pending_nim"] = float64(row.Agg.CashbackPendingLuna) / 100_000
+			view["cashback_count"] = row.Agg.CashbackCount
+			view["cashback_boosted_count"] = row.Agg.CashbackBoostedCount
+			view["cashback_skipped"] = row.Agg.CashbackSkipped
+			view["last_order_at"] = nilIfZero(row.Agg.LastOrderAt)
+			view["last_activity_at"] = nilIfZero(row.Agg.LastActivityAt)
+			view["last_cashback_at"] = nilIfZero(row.Agg.LastCashbackAt)
+			view["last_cashback_bps"] = row.Agg.LastCashbackBps
+			view["last_cashback_percent"] = float64(row.Agg.LastCashbackBps) / 100.0
+			view["last_cashback_source"] = row.Agg.LastCashbackSource
+			view["last_cashback_code"] = row.Agg.LastCashbackCode
+
+			addrs := row.EarningStakeAddresses()
+			rowBase := baseBps
+			if h.Pool != nil && len(addrs) > 0 {
+				// Cache-first: avoid N sequential network hops on every list open.
+				st := h.Store.CachedStakeAggregate(addrs, now)
+				if !st.Staked && lookupCtx.Err() == nil {
+					st, _ = h.Store.AggregateStakerStake(lookupCtx, addrs)
+				}
+				if st.Staked {
+					st.BaseBps = stakerBaseBps
+					rowBase = st.EffectiveBaseBps(baseBps)
+				}
 			}
-		}
-		// Every wallet that earns for this customer, not just the primary: the
-		// console has to show the rate the shop will actually pay.
-		rate := h.adminLiveCashbackRateAll(row.EarningStakeAddresses(), rowBase)
-		for k, v := range rate {
-			view[k] = v
-		}
-		out = append(out, view)
+			rate := h.adminLiveCashbackRateAll(addrs, rowBase)
+			for k, v := range rate {
+				view[k] = v
+			}
+			out[i] = view
+		}()
 	}
+	wg.Wait()
+
 	writeJSON(ctx, fasthttp.StatusOK, map[string]any{
 		"users": out,
 		"sort":  sortBy,
@@ -330,17 +338,41 @@ func (h *Handlers) AdminUserDetail(ctx *fasthttp.RequestCtx) {
 		adminStoreError(ctx)
 		return
 	}
-	orders, err := h.Store.ListOrders(user.ID, 100)
-	if err != nil {
+
+	var (
+		orders       []db.Order
+		quotes       []db.Quote
+		tickets      []db.SupportTicket
+		events       []db.ActivityEvent
+		agg          db.UserAggregate
+		paidLuna     int64
+		pendingLuna  int64
+		paidCount    int
+		pendingCount int
+		baseBps      int
+		stake        db.StakerStake
+		errOrders    error
+		errQuotes    error
+		errEvents    error
+	)
+
+	var wg sync.WaitGroup
+	wg.Add(7)
+	go func() { defer wg.Done(); orders, errOrders = h.Store.ListOrders(user.ID, 100) }()
+	go func() { defer wg.Done(); quotes, errQuotes = h.Store.ListQuotesForUser(user.ID, 100) }()
+	go func() { defer wg.Done(); tickets, _ = h.Store.ListSupportTicketsForUser(user.ID, 50) }()
+	go func() { defer wg.Done(); events, errEvents = h.Store.UserActivity(user.ID, 200) }()
+	go func() { defer wg.Done(); agg, _ = h.Store.UserAggregateForUser(user.ID) }()
+	go func() { defer wg.Done(); paidLuna, pendingLuna, paidCount, pendingCount, _ = h.Store.UserCashbackTotals(user.ID) }()
+	lookupCtx, cancelLookup := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancelLookup()
+	go func() { defer wg.Done(); baseBps, stake = h.buyerBaseBps(lookupCtx, user.ID) }()
+	wg.Wait()
+
+	if errOrders != nil || errQuotes != nil || errEvents != nil {
 		adminStoreError(ctx)
 		return
 	}
-	quotes, err := h.Store.ListQuotesForUser(user.ID, 100)
-	if err != nil {
-		adminStoreError(ctx)
-		return
-	}
-	tickets, _ := h.Store.ListSupportTicketsForUser(user.ID, 50)
 
 	orderViews := make([]map[string]any, 0, len(orders))
 	for _, order := range orders {
@@ -351,13 +383,6 @@ func (h *Handlers) AdminUserDetail(ctx *fasthttp.RequestCtx) {
 		quoteViews = append(quoteViews, h.adminQuoteView(quote))
 	}
 
-	// The customer's whole history in one ordered feed: purchases,
-	// payment stages, expiries, cashback payouts and support tickets.
-	events, err := h.Store.UserActivity(user.ID, 200)
-	if err != nil {
-		adminStoreError(ctx)
-		return
-	}
 	timeline := make([]map[string]any, 0, len(events))
 	for _, e := range events {
 		row := map[string]any{
@@ -386,36 +411,25 @@ func (h *Handlers) AdminUserDetail(ctx *fasthttp.RequestCtx) {
 		timeline = append(timeline, row)
 	}
 
-	// The same aggregate row the list shows, so the detail view and the list
-	// can never disagree about a customer's totals.
-	agg := db.UserAggregate{}
-	if rows, aerr := h.Store.ListUsersWithStats("registered", false, 0); aerr == nil {
-		for _, r := range rows {
-			if r.ID == user.ID {
-				agg = r.Agg
-				break
-			}
-		}
-	}
-	paidLuna, pendingLuna, paidCount, pendingCount, _ := h.Store.UserCashbackTotals(user.ID)
-	baseBps, stake := h.buyerBaseBps(ctx, user.ID)
-	// The console has to show the wallet that actually earns, and say when
-	// that is not the account's sign-in wallet: otherwise "why is this
-	// customer's rate X?" has no answer in the UI.
 	earningAddr := user.EffectiveStakeAddress()
 	earningAddrs := user.EarningStakeAddresses()
 	liveRate := h.adminLiveCashbackRateAll(earningAddrs, baseBps)
 	liveRate["staked"] = stake.Staked
-	// stake_nim is the TOTAL across every earning wallet — the same number the
-	// rate was computed from (db.AggregateStakerStake).
 	liveRate["stake_nim"] = float64(stake.StakeLuna) / lunaPerNIM
 	liveRate["stake_address"] = earningAddr
 	liveRate["stake_addresses"] = earningAddrs
 	liveRate["linked_stake_addresses"] = linkedStakeRows(user)
 	liveRate["linked_wallet_limit"] = db.MaxLinkedStakeAddresses
 	liveRate["stake_address_linked"] = user.HasLinkedStakeAddress()
-	for _, address := range earningAddrs {
-		h.syncProfitOnDemand(ctx, address)
+	// Refresh pool profit ledger asynchronously so opening a customer sheet
+	// never blocks on external pool HTTP latency.
+	if len(earningAddrs) > 0 {
+		addrsCopy := append([]string(nil), earningAddrs...)
+		go func() {
+			for _, address := range addrsCopy {
+				h.syncProfitOnDemand(context.Background(), address)
+			}
+		}()
 	}
 	ledger := h.ledgerView(earningAddr, user.NimiqAddress)
 

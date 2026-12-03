@@ -169,6 +169,75 @@ func (s *Store) UserAggregates() (map[string]UserAggregate, error) {
 	return agg, nil
 }
 
+// UserAggregateForUser computes the aggregate row for a single customer without
+// building a full map or sorting every registered buyer in the store.
+func (s *Store) UserAggregateForUser(userID string) (UserAggregate, error) {
+	var a UserAggregate
+	if userID == "" {
+		return a, nil
+	}
+	err := s.View(func(txn *badger.Txn) error {
+		if err := scanJSONPrefix(txn, []byte(prefixQuote), func(item *badger.Item) error {
+			var q Quote
+			if err := item.Value(func(v []byte) error { return unmarshal(v, &q) }); err != nil {
+				return err
+			}
+			if q.UserID != userID {
+				return nil
+			}
+			a.QuoteCount++
+			a.touch(q.CreatedAt)
+			if isPaidStatus(q.Status) {
+				a.OrderCount++
+				a.SpendMicroUSD += int64(q.ProductUSD)
+				if q.CreatedAt.After(a.LastOrderAt) {
+					a.LastOrderAt = q.CreatedAt
+				}
+			}
+			return nil
+		}); err != nil {
+			return err
+		}
+
+		if err := scanJSONPrefix(txn, []byte("cb:"), func(item *badger.Item) error {
+			var cb Cashback
+			if err := item.Value(func(v []byte) error { return unmarshal(v, &cb) }); err != nil {
+				return err
+			}
+			if cb.UserID != userID {
+				return nil
+			}
+			a.touch(cb.CreatedAt)
+			switch cb.Status {
+			case CashbackPaid:
+				a.CashbackPaidLuna += cb.AmountLuna
+				a.CashbackCount++
+				if cb.Boosted {
+					a.CashbackBoostedCount++
+				}
+				if cb.PaidAt != nil {
+					a.touch(*cb.PaidAt)
+				}
+				noteLastCashback(&a, cb)
+			case CashbackQueued, CashbackSending, CashbackBroadcast:
+				a.CashbackPendingLuna += cb.AmountLuna
+				a.CashbackCount++
+				if cb.Boosted {
+					a.CashbackBoostedCount++
+				}
+				noteLastCashback(&a, cb)
+			case CashbackSkipped:
+				a.CashbackSkipped++
+			}
+			return nil
+		}); err != nil {
+			return err
+		}
+		return nil
+	})
+	return a, err
+}
+
 // UserWithStats is one row of the admin customer list.
 type UserWithStats struct {
 	User

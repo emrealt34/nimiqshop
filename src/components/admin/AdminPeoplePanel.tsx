@@ -232,16 +232,30 @@ const SORTS: Array<{ key: SortKey; label: string }> = [
 
 export function UsersPanel() {
   const [rows, setRows] = useState<any[] | null>(null);
+  const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
   const [sort, setSort] = useState<SortKey>('registered');
   const [dir, setDir] = useState<'asc' | 'desc'>('desc');
   const { openSheet } = useSheet();
 
   useEffect(() => {
-    setRows(null);
+    let alive = true;
+    setLoading(true);
+    setErr('');
     adminListUsers(sort, dir, 100)
-      .then((d: any) => setRows(d.users || []))
-      .catch((e) => setErr((e as Error).message || 'Could not load customers'));
+      .then((d: any) => {
+        if (!alive) return;
+        setRows(d.users || []);
+        setLoading(false);
+      })
+      .catch((e) => {
+        if (!alive) return;
+        setErr((e as Error).message || 'Could not load customers');
+        setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
   }, [sort, dir]);
 
   const toggle = (key: SortKey) => {
@@ -266,7 +280,7 @@ export function UsersPanel() {
         <Icon name="user" size={18} />
         <span>Customers</span>
         <span className="xs faint" style={{ marginLeft: 'auto' }}>
-          {rows ? rows.length + ' shown' : '…'}
+          {loading && rows ? rows.length + ' · updating…' : rows ? rows.length + ' shown' : '…'}
         </span>
       </div>
       <div className="small muted">
@@ -293,7 +307,7 @@ export function UsersPanel() {
       {rows && rows.length === 0 ? <div className="xs faint mt-2">No customers registered yet.</div> : null}
 
       {rows && rows.length ? (
-        <div className="ausr-list mt-1">
+        <div className="ausr-list mt-1" style={{ opacity: loading ? 0.65 : 1, transition: 'opacity 120ms ease' }}>
           {rows.map((u: any) => (
             <button key={u.id} className="ausr-row" onClick={() => openUser(u.id, u.nimiq_address)}>
               <Identicon address={u.nimiq_address} className="identicon ausr-ava" size={30} />
