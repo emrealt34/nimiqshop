@@ -75,8 +75,8 @@ ENV LISTEN_ADDR=:8084 \
     STATIC_DIR=/app/frontend \
     BADGER_DIR=/data/badger \
     NIMSHOP_SERVER_METRICS_SCOPE=instance \
-    GOGC=25 \
-    GOMEMLIMIT=28MiB
+    GOGC=50 \
+    GOMEMLIMIT=24MiB
 
 VOLUME ["/data"]
 EXPOSE 8084
