@@ -195,6 +195,7 @@ func (p CachePolicy) String() string {
 		return "private, no-store, max-age=0"
 	}
 	var b strings.Builder
+	b.Grow(80)
 	b.WriteString("public, max-age=")
 	b.WriteString(strconv.Itoa(p.MaxAge))
 	if p.StaleWhileRevalidate > 0 {
@@ -223,6 +224,7 @@ func (p CachePolicy) CDNString() string {
 		smax = p.MaxAge
 	}
 	var b strings.Builder
+	b.Grow(80)
 	b.WriteString("public, s-maxage=")
 	b.WriteString(strconv.Itoa(smax))
 	if p.StaleWhileRevalidate > 0 {
