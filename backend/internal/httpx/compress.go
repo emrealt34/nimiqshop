@@ -83,6 +83,10 @@ func clientAcceptsGzip(ctx *fasthttp.RequestCtx) bool {
 	if len(ae) == 0 {
 		return false
 	}
+	// A single gzip token cannot have an overriding q-value.
+	if len(ae) == len(gzipToken) && bytes.EqualFold(ae, gzipToken) {
+		return true
+	}
 	// Bound the work: a hostile client can send a very long header, and
 	// parsing it must never cost more than the compression would save.
 	if len(ae) > 512 {
