@@ -151,8 +151,7 @@ func requestWasTLS(ctx *fasthttp.RequestCtx) bool {
 	if ctx.IsTLS() {
 		return true
 	}
-	switch strings.ToLower(string(ctx.Request.Header.Peek("X-Forwarded-Proto"))) {
-	case "https":
+	if strings.EqualFold(string(ctx.Request.Header.Peek("X-Forwarded-Proto")), "https") {
 		return true
 	}
 	// Cloudflare terminates TLS and always sends this on a proxied request.
