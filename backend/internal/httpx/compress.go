@@ -80,7 +80,7 @@ func NewCompressor(cfg CompressConfig) *Compressor {
 // "*" matches anything not explicitly refused.
 func clientAcceptsGzip(ctx *fasthttp.RequestCtx) bool {
 	ae := ctx.Request.Header.Peek("Accept-Encoding")
-	if len(ae) == 0 {
+	if len(ae) == 0 || bytes.Equal(ae, []byte("identity")) || bytes.Equal(ae, []byte("br")) {
 		return false
 	}
 	// A single gzip token cannot have an overriding q-value.
