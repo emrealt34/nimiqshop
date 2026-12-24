@@ -173,28 +173,61 @@ func (c *Compressor) compressResponse(ctx *fasthttp.RequestCtx) {
 		return
 	}
 	w := c.pool.Get().(*gzip.Writer)
-	var out bytes.Buffer
-	// Grow once to a realistic compressed size so the deflate loop does not
-	// reallocate repeatedly.
-	out.Grow(len(body)/3 + 64)
-	w.Reset(&out)
+	out := gzipBufPool.Get().(*bytes.Buffer)
+	out.Reset()
+	if out.Cap() < len(body)/3+64 {
+		out.Grow(len(body)/3 + 64)
+	}
+	w.Reset(out)
 	if _, err := w.Write(body); err != nil {
+		w.Reset(nil)
 		c.pool.Put(w)
+		putGzipBuf(out)
 		return
 	}
 	if err := w.Close(); err != nil {
+		w.Reset(nil)
 		c.pool.Put(w)
+		putGzipBuf(out)
 		return
 	}
+	w.Reset(nil)
 	c.pool.Put(w)
 
 	if out.Len() >= len(body) {
+		putGzipBuf(out)
 		return // incompressible: keep the original bytes
 	}
 	ctx.Response.SetBody(out.Bytes())
+	putGzipBuf(out)
 	h.Set("Content-Encoding", "gzip")
-	h.Set("Vary", "Accept-Encoding")
+	appendVaryHeader(h, "Accept-Encoding")
 	h.Del("Content-Length") // fasthttp recomputes it from the new body
+}
+
+var gzipBufPool = sync.Pool{
+	New: func() any { return new(bytes.Buffer) },
+}
+
+func putGzipBuf(b *bytes.Buffer) {
+	if b.Cap() <= 512*1024 {
+		b.Reset()
+		gzipBufPool.Put(b)
+	}
+}
+
+func appendVaryHeader(h *fasthttp.ResponseHeader, token string) {
+	existing := string(h.Peek("Vary"))
+	if existing == "" {
+		h.Set("Vary", token)
+		return
+	}
+	for _, part := range strings.Split(existing, ",") {
+		if strings.EqualFold(strings.TrimSpace(part), token) {
+			return
+		}
+	}
+	h.Set("Vary", existing+", "+token)
 }
 
 func isCompressibleContentType(ct string) bool {
