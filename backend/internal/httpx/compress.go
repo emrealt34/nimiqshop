@@ -155,6 +155,13 @@ func (c *Compressor) compressResponse(ctx *fasthttp.RequestCtx) {
 	if len(h.Peek("Content-Encoding")) > 0 {
 		return // already encoded somewhere upstream
 	}
+	// HEAD and 204/304 carry no body by definition.
+	if ctx.Response.StatusCode() == fasthttp.StatusNoContent ||
+		ctx.Response.StatusCode() == fasthttp.StatusNotModified ||
+		ctx.Request.Header.IsHead() {
+		return
+	}
+
 	body := ctx.Response.Body()
 	if len(body) < c.minBytes {
 		return
@@ -165,13 +172,6 @@ func (c *Compressor) compressResponse(ctx *fasthttp.RequestCtx) {
 	if !clientAcceptsGzip(ctx) {
 		return
 	}
-	// HEAD and 204/304 carry no body by definition.
-	if ctx.Response.StatusCode() == fasthttp.StatusNoContent ||
-		ctx.Response.StatusCode() == fasthttp.StatusNotModified ||
-		ctx.Request.Header.IsHead() {
-		return
-	}
-
 	w := c.pool.Get().(*gzip.Writer)
 	var out bytes.Buffer
 	// Grow once to a realistic compressed size so the deflate loop does not
