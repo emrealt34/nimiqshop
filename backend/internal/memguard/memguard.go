@@ -220,6 +220,16 @@ func (g *Guard) step() {
 	g.releasePageCache()
 }
 
+// residentMark is the runtime's own view of what it keeps resident: Sys minus
+// heap pages already returned to the OS. Unlike raw Sys it drops after
+// FreeOSMemory, so the growth back-off below re-arms correctly.
+func residentMark(ms *runtime.MemStats) uint64 {
+	if ms.Sys > ms.HeapReleased {
+		return ms.Sys - ms.HeapReleased
+	}
+	return ms.Sys
+}
+
 // releaseRuntime gives back heap the runtime is holding but not using.
 //
 // The gate is Sys-HeapAlloc: how much the runtime owns beyond its live
@@ -240,38 +250,35 @@ func (g *Guard) releaseRuntime() {
 	if held < g.cfg.MinReleasable {
 		return
 	}
-	// Back-off: a forced collection returns what it can, but some of Sys is
-	// not returnable at all (goroutine stacks, GC bookkeeping, the database's
-	// live memtable). Without this, a process whose floor sits above
-	// MinReleasable would run — and log — a pointless collection every tick for
-	// the rest of its life. A release only happens again once the process has
-	// grown by half the threshold since the last one.
-	if prev := g.lastSys.Load(); prev != 0 && before.Sys < prev+g.cfg.MinReleasable/2 {
+	rssBefore := RSSBytes()
+	// Measure resident growth rather than virtual MemStats.Sys: Linux
+	// madvise(MADV_DONTNEED) lowers RSS without shrinking virtual Sys, so
+	// comparing against Sys stopped memguard from ever reclaiming a second time.
+	watermark := residentMark(&before)
+	if prev := g.lastSys.Load(); prev != 0 && watermark < prev+g.cfg.MinReleasable/2 {
 		return
 	}
-	rssBefore := RSSBytes()
 
 	g.freeOS()
 
 	var after runtime.MemStats
 	g.readStats(&after)
-	// The number the platform meters is RSS, so that is what is reported as
-	// "released". Falling back to the Sys delta keeps the counter honest on a
-	// platform without /proc.
+	rssAfter := RSSBytes()
 	released := uint64(0)
-	if rssAfter := RSSBytes(); rssBefore > rssAfter {
+	if rssBefore > rssAfter {
 		released = rssBefore - rssAfter
 	} else if before.Sys > after.Sys {
 		released = before.Sys - after.Sys
 	}
+	afterMark := residentMark(&after)
 	g.releases.Add(1)
 	g.released.Add(released)
 	g.lastRun.Store(g.now().UnixNano())
-	g.lastSys.Store(after.Sys)
+	g.lastSys.Store(afterMark)
 	if g.cfg.Logger != nil {
 		g.cfg.Logger.Printf(
 			"memguard: idle %s — rss %s -> %s (handed back %s; held %s, heap live %s, sys %s)",
-			g.idleFor().Truncate(time.Second), humanBytes(rssBefore), humanBytes(RSSBytes()),
+			g.idleFor().Truncate(time.Second), humanBytes(rssBefore), humanBytes(rssAfter),
 			humanBytes(released), humanBytes(held), humanBytes(after.HeapAlloc), humanBytes(after.Sys))
 	}
 }

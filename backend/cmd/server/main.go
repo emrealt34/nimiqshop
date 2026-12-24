@@ -191,16 +191,18 @@ func main() {
 	// so that the numbers here, the database's caches and the console's
 	// Maintenance tab can never disagree about how much room this box has.
 	gcPct := cfg.GCPercent
-	if gcPct != 0 {
+	if gcPct != 0 && (!cfg.GCPercentAuto || strings.TrimSpace(os.Getenv("GOGC")) == "") {
 		origin := "configured"
 		if cfg.GCPercentAuto {
 			origin = "RAM-first default"
 		}
 		prev := debug.SetGCPercent(gcPct)
 		log.Printf("runtime: GOGC %d -> %d (%s)", prev, gcPct, origin)
+	} else if envGOGC := strings.TrimSpace(os.Getenv("GOGC")); envGOGC != "" {
+		log.Printf("runtime: GOGC=%s (from environment)", envGOGC)
 	}
 
-	if cfg.MemoryLimitMB > 0 {
+	if cfg.MemoryLimitMB > 0 && (!cfg.MemoryLimitAuto || strings.TrimSpace(os.Getenv("GOMEMLIMIT")) == "") {
 		debug.SetMemoryLimit(int64(cfg.MemoryLimitMB) << 20)
 		origin := "configured"
 		if cfg.MemoryLimitAuto {
@@ -208,6 +210,8 @@ func main() {
 		}
 		log.Printf("runtime: soft memory limit %d MB (%s — a flood degrades into GC pressure, not an OOM kill)",
 			cfg.MemoryLimitMB, origin)
+	} else if envMemLimit := strings.TrimSpace(os.Getenv("GOMEMLIMIT")); envMemLimit != "" {
+		log.Printf("runtime: GOMEMLIMIT=%s (from environment)", envMemLimit)
 	}
 	if cfg.MaxConnsAuto {
 		log.Printf("runtime: held-connection ceiling %d (derived from the memory budget; MAX_CONCURRENT_CONNS overrides)",

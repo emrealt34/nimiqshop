@@ -695,18 +695,17 @@ func normalizeSiteHost(raw string) string {
 // not from the host's RAM — is what stops a container from being killed while
 // reporting a perfectly healthy heap.
 func (c *Config) applyMemoryEnvelope() {
+	// GOGC 50 unless the deployment asked for something else: apply BEFORE the
+	// explicit GO_MEMORY_LIMIT_MB early return so setting GO_MEMORY_LIMIT_MB
+	// does not silently revert GOGC to 100.
+	if c.GCPercent == 0 {
+		c.GCPercent = 50
+		c.GCPercentAuto = true
+	}
 	if c.MemoryLimitMB > 0 {
 		c.MemoryLimitSource = "env"
 		c.MemoryBudgetMB = c.MemoryLimitMB
 		return
-	}
-	// GOGC 50 unless the deployment asked for something else: the owner's
-	// request is less memory, and halving the heap's growth step is the single
-	// cheapest way to get it. On this shop's traffic the extra collections cost
-	// nothing measurable, and GO_GC_PERCENT still overrides it.
-	if c.GCPercent == 0 {
-		c.GCPercent = 50
-		c.GCPercentAuto = true
 	}
 	bytes, source := memlimit.LimitBytes()
 	if bytes <= 0 {

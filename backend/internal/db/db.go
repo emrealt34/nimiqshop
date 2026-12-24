@@ -28,6 +28,7 @@ import (
 	"log"
 	"nimiqshop/internal/memlimit"
 	"os"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"sync"
@@ -250,29 +251,25 @@ func New(dir string, cfgs ...Options) (*Store, error) {
 	// Caches are deliberately small: a shop's working set is orders and users,
 	// and the disk here is local, so a large read cache buys throughput this
 	// deployment does not need while costing memory on every boot.
-	cacheMB := int64(8) // ULTRA LOW RAM
+	cacheMB := int64(2) // ULTRA LOW RAM
 	if budgetMB := memoryBudgetMB(); budgetMB > 0 {
-		// About a forty-eighth of the budget per cache, floored at 8 MB (below
-		// that, index lookups start hitting disk for no real saving) and capped
-		// at 32 MB (above that, the extra cache is memory the box wants for
-		// something else).
-		cacheMB = budgetMB / 48
-		if cacheMB < 8 {
-			cacheMB = 8
+		// Keep Badger's on-heap footprint compact even on large cgroup plans:
+		// a shop's hot working set fits easily in 2-4 MB and avoids large
+		// idle skiplist/cache residency.
+		cacheMB = budgetMB / 128
+		if cacheMB < 2 {
+			cacheMB = 2
 		}
-		if cacheMB > 32 {
-			cacheMB = 32
+		if cacheMB > 4 {
+			cacheMB = 4
 		}
 	}
-	memtableMB := cacheMB
+	memtableMB := int64(2)
 	blockCacheMB := cacheMB
-	indexCacheMB := cacheMB / 2
+	// Badger v4 ignores IndexCache when encryption is disabled; leaving it 0
+	// avoids spawning an unused Ristretto cache and goroutine.
+	indexCacheMB := int64(0)
 	numMemtables := 1
-	if cacheMB > 16 {
-		// A second memtable only pays for itself once each one is big enough
-		// to absorb a burst; below that it is two buffers where one will do.
-		numMemtables = 2
-	}
 	numCompactors := 2 // Badger requires AT LEAST 2 compactors
 
 	// The environment wins over every derived figure above. Each branch keeps
@@ -294,12 +291,24 @@ func New(dir string, cfgs ...Options) (*Store, error) {
 		numCompactors = int(v)
 	}
 
+	// Badger requires ValueThreshold <= maxBatchSize (15% of MemTableSize).
+	// Cap at MemTableSize/8 (256 KB for a 2 MB memtable) so all normal JSON
+	// records stay inline in the LSM while keeping the memtable compact.
+	if maxThreshold := (memtableMB * 1024 * 1024) / 8; valueThreshold > maxThreshold {
+		valueThreshold = maxThreshold
+	}
+
 	opts = opts.
+		WithValueThreshold(valueThreshold).
 		WithMemTableSize(memtableMB * 1024 * 1024).
 		WithNumMemtables(numMemtables).
 		WithBlockCacheSize(blockCacheMB * 1024 * 1024).
 		WithIndexCacheSize(indexCacheMB * 1024 * 1024).
-		WithNumCompactors(numCompactors)
+		WithBaseTableSize(2 << 20).
+		WithBaseLevelSize(8 << 20).
+		WithValueLogFileSize(8 << 20).
+		WithNumCompactors(numCompactors).
+		WithMetricsEnabled(false)
 
 	// Recorded, not just applied: MemoryReport and the console's Maintenance
 	// tab quote the sizes the database is really running with, so a deployment
@@ -472,10 +481,15 @@ func (s *Store) runValueLogGC() {
 		}
 		// RunValueLogGC returns ErrNoRewrite when there is nothing worth
 		// reclaiming; loop so a single pass can free multiple files.
+		reclaimed := false
 		for {
 			if err := s.db.RunValueLogGC(0.5); err != nil {
 				break
 			}
+			reclaimed = true
+		}
+		if reclaimed {
+			debug.FreeOSMemory()
 		}
 	}
 }
