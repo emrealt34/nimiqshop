@@ -87,10 +87,15 @@ func (s *Store) CountQuotesByStatus(status string) (int, error) {
 func (s *Store) countPrefix(prefix []byte) (int, error) {
 	count := 0
 	err := s.View(func(txn *badger.Txn) error {
-		return scanJSONPrefix(txn, prefix, func(*badger.Item) error {
+		opts := badger.DefaultIteratorOptions
+		opts.Prefix = prefix
+		opts.PrefetchValues = false
+		it := txn.NewIterator(opts)
+		defer it.Close()
+		for it.Rewind(); it.ValidForPrefix(prefix); it.Next() {
 			count++
-			return nil
-		})
+		}
+		return nil
 	})
 	return count, err
 }

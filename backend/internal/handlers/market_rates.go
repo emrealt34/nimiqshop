@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -122,10 +123,16 @@ func (h *Handlers) StartRatesRefresher(stop context.Context) {
 	})
 }
 
+var ratesRefreshInFlight atomic.Bool
+
 // refreshRatesNow fetches both oracles in parallel and updates the
 // snapshot. On failure the previous snapshot is preserved (stale beats
 // empty) — the oracle already fails closed on bad spreads.
 func (h *Handlers) refreshRatesNow() {
+	if !ratesRefreshInFlight.CompareAndSwap(false, true) {
+		return
+	}
+	defer ratesRefreshInFlight.Store(false)
 	var wg sync.WaitGroup
 	var nim, btc OracleQuoteLite
 	var nimErr, btcErr error
@@ -159,18 +166,24 @@ func (h *Handlers) refreshRatesNow() {
 		ratesSnap.btcSources = btc.Sources
 	}
 	if (nimErr == nil && nim.Median > 0) || (btcErr == nil && btc.Median > 0) {
-		ratesSnap.updatedAt = time.Now().UTC()
+		now := time.Now().UTC()
+		ratesSnap.updatedAt = now
 		ratesSnap.fetched = true
-		// Persist so RESTARTS are also warm (no 503 window after deploy).
-		if h.Store != nil {
+		// Persist at most every 15m (instead of every 60s = 1,440 fsyncs/day)
+		// and copy ratesSnap under lock to eliminate the data race.
+		if h.Store != nil && (ratesLastPersisted.IsZero() || now.Sub(ratesLastPersisted) >= 15*time.Minute) {
+			ratesLastPersisted = now
+			snapCopy := ratesSnap
 			ratesMu.Unlock()
-			if b, err := json.Marshal(ratesSnap); err == nil {
+			if b, err := json.Marshal(snapCopy); err == nil {
 				_ = h.Store.SaveMeta("rates_snapshot", b, 7*24*time.Hour)
 			}
 			ratesMu.Lock()
 		}
 	}
 }
+
+var ratesLastPersisted time.Time
 
 // OracleQuoteLite is the trimmed quote the snapshot stores.
 type OracleQuoteLite struct {

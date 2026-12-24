@@ -83,6 +83,17 @@ func (w *Worker) scan(ctx context.Context) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	// When already caught up (steady state), probe with limit=1 first instead
+	// of downloading and decoding 100 full transactions every 30 seconds.
+	if state.Before == "" && state.Head != "" {
+		headTxs, herr := w.RPC.GetTransactionsByAddress(ctx, w.Recipient, 1, "")
+		if herr != nil {
+			return false, herr
+		}
+		if len(headTxs) == 0 || headTxs[0].Hash == state.Head {
+			return false, nil
+		}
+	}
 	txs, err := w.RPC.GetTransactionsByAddress(ctx, w.Recipient, 100, state.Before)
 	if err != nil {
 		return false, err

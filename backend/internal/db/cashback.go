@@ -667,6 +667,7 @@ func (s *Store) CashbackLeaderboardAndTotals(bucket string, limit int) (Cashback
 		if err != nil {
 			return err
 		}
+		userAddrCache := make(map[string]string, 64)
 		for _, st := range []string{CashbackPaid, CashbackQueued, CashbackSending, CashbackBroadcast} {
 			if err := scanIndex(tx, cashbackStatusIndexPrefix(st), 0, func(id string) error {
 				var cb Cashback
@@ -739,10 +740,15 @@ func (s *Store) CashbackLeaderboardAndTotals(bucket string, limit int) (Cashback
 				displayUser := ""
 				if !anon {
 					if cb.UserID != "" {
-						var u User
-						if err := getJSON(tx, userKey(cb.UserID), &u); err == nil && u.NimiqAddress != "" {
-							displayUser = u.NimiqAddress
+						addr, seen := userAddrCache[cb.UserID]
+						if !seen {
+							var u User
+							if err := getJSON(tx, userKey(cb.UserID), &u); err == nil {
+								addr = u.NimiqAddress
+							}
+							userAddrCache[cb.UserID] = addr
 						}
+						displayUser = addr
 					}
 					if displayUser == "" && !isBurn {
 						displayUser = cb.Recipient
@@ -785,13 +791,9 @@ func (s *Store) CashbackLeaderboardAndTotals(bucket string, limit int) (Cashback
 	for _, v := range byUser {
 		list = append(list, v)
 	}
-	for i := 0; i < len(list); i++ {
-		for j := i + 1; j < len(list); j++ {
-			if list[j].totalLuna > list[i].totalLuna {
-				list[i], list[j] = list[j], list[i]
-			}
-		}
-	}
+	sort.Slice(list, func(i, j int) bool {
+		return list[i].totalLuna > list[j].totalLuna
+	})
 	if len(list) > limit {
 		list = list[:limit]
 	}
@@ -1094,13 +1096,16 @@ func (s *Store) CashbackStatusCounts() (map[string]int, error) {
 	}
 	err := s.View(func(tx *badger.Txn) error {
 		for st := range counts {
+			prefix := cashbackStatusIndexPrefix(st)
+			opts := badger.DefaultIteratorOptions
+			opts.Prefix = prefix
+			opts.PrefetchValues = false
+			it := tx.NewIterator(opts)
 			n := 0
-			if err := scanIndex(tx, cashbackStatusIndexPrefix(st), 0, func(string) error {
+			for it.Rewind(); it.ValidForPrefix(prefix); it.Next() {
 				n++
-				return nil
-			}); err != nil {
-				return err
 			}
+			it.Close()
 			counts[st] = n
 		}
 		return nil

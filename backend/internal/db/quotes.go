@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"sort"
 	"strings"
 	"time"
 
@@ -759,13 +760,9 @@ func (s *Store) ListQuotesByStatuses(statuses []string, limit int) ([]Quote, err
 	// so the quote a buyer was actively paying sat at the END of the list
 	// and was truncated out of every pass once a handful of older rows were
 	// due — a paid order that never left awaiting_payment.
-	for i := 0; i < len(out); i++ {
-		for j := i + 1; j < len(out); j++ {
-			if out[j].UpdatedAt.After(out[i].UpdatedAt) {
-				out[i], out[j] = out[j], out[i]
-			}
-		}
-	}
+	sort.Slice(out, func(i, j int) bool {
+		return out[i].UpdatedAt.After(out[j].UpdatedAt)
+	})
 	return out, err
 }
 

@@ -92,9 +92,12 @@ func (s *Store) RecordStakeRecheck(rc StakeRecheck) error {
 func (s *Store) ListStakeRechecks() ([]StakeRecheck, error) {
 	var out []StakeRecheck
 	err := s.View(func(tx *badger.Txn) error {
-		it := tx.NewIterator(badger.DefaultIteratorOptions)
-		defer it.Close()
 		prefix := []byte(prefixStakeRecheck)
+		opts := badger.DefaultIteratorOptions
+		opts.Prefix = prefix
+		opts.PrefetchValues = false
+		it := tx.NewIterator(opts)
+		defer it.Close()
 		for it.Seek(prefix); it.ValidForPrefix(prefix); it.Next() {
 			var rc StakeRecheck
 			if err := it.Item().Value(func(v []byte) error { return unmarshal(v, &rc) }); err == nil && rc.QuoteID != "" {

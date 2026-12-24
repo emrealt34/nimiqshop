@@ -130,10 +130,15 @@ func (s *Store) GetQuizCashbackGrant(code, user string) (QuizCashbackGrant, erro
 func (s *Store) HasQuizCashbackRewards() bool {
 	found := false
 	_ = s.View(func(tx *badger.Txn) error {
-		it := tx.NewIterator(badger.DefaultIteratorOptions)
+		prefix := []byte("quiz:cashback-code:")
+		opts := badger.DefaultIteratorOptions
+		opts.Prefix = prefix
+		opts.PrefetchValues = false
+		opts.PrefetchSize = 1
+		it := tx.NewIterator(opts)
 		defer it.Close()
-		it.Seek([]byte("quiz:cashback-code:"))
-		found = it.ValidForPrefix([]byte("quiz:cashback-code:"))
+		it.Seek(prefix)
+		found = it.ValidForPrefix(prefix)
 		return nil
 	})
 	return found

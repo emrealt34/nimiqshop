@@ -1,6 +1,7 @@
 package db
 
 import (
+	"errors"
 	"sort"
 	"strconv"
 	"strings"
@@ -177,13 +178,13 @@ func (s *Store) UserAggregateForUser(userID string) (UserAggregate, error) {
 		return a, nil
 	}
 	err := s.View(func(txn *badger.Txn) error {
-		if err := scanJSONPrefix(txn, []byte(prefixQuote), func(item *badger.Item) error {
+		if err := scanIndex(txn, quoteUserIndexPrefix(userID), 0, func(id string) error {
 			var q Quote
-			if err := item.Value(func(v []byte) error { return unmarshal(v, &q) }); err != nil {
+			if err := getJSON(txn, quoteKey(id), &q); err != nil {
+				if errors.Is(err, ErrNotFound) {
+					return nil
+				}
 				return err
-			}
-			if q.UserID != userID {
-				return nil
 			}
 			a.QuoteCount++
 			a.touch(q.CreatedAt)
@@ -199,13 +200,13 @@ func (s *Store) UserAggregateForUser(userID string) (UserAggregate, error) {
 			return err
 		}
 
-		if err := scanJSONPrefix(txn, []byte("cb:"), func(item *badger.Item) error {
+		if err := scanIndex(txn, cashbackUserIndexPrefix(userID), 0, func(id string) error {
 			var cb Cashback
-			if err := item.Value(func(v []byte) error { return unmarshal(v, &cb) }); err != nil {
+			if err := getJSON(txn, cashbackKey(id), &cb); err != nil {
+				if errors.Is(err, ErrNotFound) {
+					return nil
+				}
 				return err
-			}
-			if cb.UserID != userID {
-				return nil
 			}
 			a.touch(cb.CreatedAt)
 			switch cb.Status {

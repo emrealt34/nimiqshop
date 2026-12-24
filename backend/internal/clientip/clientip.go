@@ -85,10 +85,12 @@ const ClientIPHeader = "X-Nimshop-Client-IP"
 // address, and every decision that hangs off it (rate limits, the supplier
 // payload, audit lines), keeps using the peeled chain, and only the presence
 // note spends the edge's word — on a display label.
+var pseudoIPv4Prefix = netip.MustParsePrefix("240.0.0.0/4")
+
 func ClientIPHint(ctx *fasthttp.RequestCtx) string {
 	ip, err := ParseIP(string(ctx.Request.Header.Peek(ClientIPHeader)))
 	if err != nil || !ip.IsGlobalUnicast() || ip.IsPrivate() || ip.IsLoopback() ||
-		netip.MustParsePrefix("240.0.0.0/4").Contains(ip) {
+		pseudoIPv4Prefix.Contains(ip) {
 		return ""
 	}
 	return ip.String()

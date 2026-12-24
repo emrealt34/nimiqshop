@@ -110,6 +110,9 @@ type OrderTracker struct {
 
 	// skipLogAt dedups the pass-skip log lines.
 	skipLogAt time.Time
+	// lastTerminalScan throttles scanning expired/failed quotes for late
+	// payment reconciliation to once per minute instead of every 5s tick.
+	lastTerminalScan time.Time
 }
 
 type errLog struct {
@@ -209,20 +212,31 @@ func (w *OrderTracker) tick(ctx context.Context) {
 	}
 
 	// 6) Poll only DUE quotes, highest priority first, capped per pass.
-	tracked, err := w.Store.ListQuotesByStatuses([]string{
+	// Active statuses are checked every tick; expired/failed reconciliation
+	// quotes only poll every 60s anyway, so avoid scanning and JSON-decoding
+	// them on every 5s tick.
+	now := time.Now()
+	statuses := []string{
 		cryptorefills.QuoteAwaitingPay,
 		cryptorefills.QuotePaidStarted,
 		cryptorefills.QuotePaidReceived,
 		cryptorefills.QuoteDelivering,
 		cryptorefills.QuoteManualReview,
-		cryptorefills.QuoteExpired,
-		cryptorefills.QuoteFailed,
-	}, 0)
+	}
+	w.pollMu.Lock()
+	includeTerminal := w.lastTerminalScan.IsZero() || now.Sub(w.lastTerminalScan) >= 60*time.Second
+	if includeTerminal {
+		w.lastTerminalScan = now
+	}
+	w.pollMu.Unlock()
+	if includeTerminal {
+		statuses = append(statuses, cryptorefills.QuoteExpired, cryptorefills.QuoteFailed)
+	}
+	tracked, err := w.Store.ListQuotesByStatuses(statuses, 0)
 	if err != nil {
 		log.Printf("tracker: list tracked quotes: %v", err)
 		return
 	}
-	now := time.Now()
 	due := make([]db.Quote, 0, len(tracked))
 	for _, q := range tracked {
 		if ctx.Err() != nil {
