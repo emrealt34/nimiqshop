@@ -1,6 +1,8 @@
 package httpx
 
 import (
+	"strings"
+
 	"github.com/valyala/fasthttp"
 	"testing"
 )
@@ -39,6 +41,19 @@ func BenchmarkPlainGzip(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		if !clientAcceptsGzip(&c) {
 			b.Fatal("gzip")
+		}
+	}
+}
+
+func TestMediaTypes(t *testing.T) {
+	for _, typ := range []string{"application/json", "text/plain", "text/css", "text/html", "application/javascript", "text/javascript", "application/xml", "text/xml", "application/manifest+json", "image/svg+xml"} {
+		if !isCompressibleContentType(" " + strings.ToUpper(typ) + " ; charset=utf-8") {
+			t.Fatal(typ)
+		}
+	}
+	for _, typ := range []string{"", "application/octet-stream", "image/png", "text/xyz", "application/jsonp"} {
+		if isCompressibleContentType(typ) {
+			t.Fatal(typ)
 		}
 	}
 }

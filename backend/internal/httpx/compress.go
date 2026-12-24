@@ -201,12 +201,25 @@ func isCompressibleContentType(ct string) bool {
 	if i := strings.IndexByte(ct, ';'); i >= 0 {
 		ct = ct[:i]
 	}
-	ct = strings.TrimSpace(strings.ToLower(ct))
-	switch ct {
-	case "application/json", "text/plain", "text/css", "text/html",
-		"application/javascript", "text/javascript", "application/xml",
-		"text/xml", "application/manifest+json", "image/svg+xml":
-		return true
+	ct = strings.TrimSpace(ct)
+	// Group by byte length to avoid scanning unrelated types.
+	switch len(ct) {
+	case 8:
+		return strings.EqualFold(ct, "text/css") || strings.EqualFold(ct, "text/xml")
+	case 9:
+		return strings.EqualFold(ct, "text/html")
+	case 10:
+		return strings.EqualFold(ct, "text/plain")
+	case 13:
+		return strings.EqualFold(ct, "image/svg+xml")
+	case 15:
+		return strings.EqualFold(ct, "application/xml") || strings.EqualFold(ct, "text/javascript")
+	case 16:
+		return strings.EqualFold(ct, "application/json")
+	case 22:
+		return strings.EqualFold(ct, "application/javascript")
+	case 25:
+		return strings.EqualFold(ct, "application/manifest+json")
 	}
 	return false
 }
