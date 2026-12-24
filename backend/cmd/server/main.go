@@ -1030,9 +1030,15 @@ func buildRouter(h *handlers.Handlers, cfg config.Config, memory *memguard.Guard
 	// emit a shared-cache directive at all unless CDNCacheSafe is set (a
 	// wildcard CORS answer would otherwise let one origin's
 	// Access-Control-Allow-Origin be served to another).
+	pubMicroCache := httpx.NewPublicMicroCache(128, 4<<20)
 	publicCached := func(maxAge, swr int, next fasthttp.RequestHandler) fasthttp.RequestHandler {
+		originTTL := time.Duration(maxAge) * time.Second
+		if originTTL > 15*time.Second {
+			originTTL = 15 * time.Second
+		}
+		cachedNext := pubMicroCache.Wrap(originTTL, next)
 		return func(ctx *fasthttp.RequestCtx) {
-			next(ctx)
+			cachedNext(ctx)
 			// Only a clean 200 is cacheable. An error body must never be
 			// pinned into a CDN and served to everyone for the next five
 			// minutes because the origin had one bad second.
@@ -1062,7 +1068,12 @@ func buildRouter(h *handlers.Handlers, cfg config.Config, memory *memguard.Guard
 			Limit(func(ctx *fasthttp.RequestCtx) { applyCORS(ctx, cfg); next(ctx); httpx.NoStore(ctx) })
 	}
 	adminOnly := func(next fasthttp.RequestHandler) fasthttp.RequestHandler {
-		return wrap(pinPrivate(tAdmin.Limit(h.RequireAdminSession(next))))
+		return wrap(pinPrivate(tAdmin.Limit(h.RequireAdminSession(func(ctx *fasthttp.RequestCtx) {
+			next(ctx)
+			if !ctx.IsGet() && ctx.Response.StatusCode() < 400 {
+				pubMicroCache.Purge()
+			}
+		}))))
 	}
 
 	// Auth (Nimiq Hub wallet login: challenge -> Hub signMessage() -> verify)
