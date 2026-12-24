@@ -26,7 +26,7 @@ type PriceOracle struct {
 func NewPriceOracle(url string) *PriceOracle {
 	return &PriceOracle{
 		url:  url,
-		http: &http.Client{Timeout: 10 * time.Second},
+		http: &http.Client{Timeout: 10 * time.Second, Transport: sharedRPCTransport},
 		ttl:  60 * time.Second,
 	}
 }

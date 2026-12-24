@@ -420,8 +420,12 @@ func (w bytesWriter) Write(b []byte) (int, error) {
 	return len(b), nil
 }
 
+type errorBody struct {
+	Error string `json:"error"`
+}
+
 func writeError(ctx *fasthttp.RequestCtx, status int, msg string) {
-	writeJSON(ctx, status, map[string]string{"error": msg})
+	writeJSON(ctx, status, errorBody{Error: msg})
 }
 
 func readJSON(ctx *fasthttp.RequestCtx, v interface{}) error {
@@ -478,11 +482,17 @@ func isSupplierCode(code string) bool {
 	return strings.Contains(code, "_")
 }
 
+type siteConfigBody struct {
+	SiteHost       string `json:"site_host"`
+	SiteName       string `json:"site_name"`
+	BurnNimAddress string `json:"burn_nim_address"`
+}
+
 // SiteConfig returns the public shop config (feature flags) for the frontend.
 func (h *Handlers) SiteConfig(ctx *fasthttp.RequestCtx) {
-	writeJSON(ctx, 200, map[string]interface{}{
-		"site_host":        h.Cfg.SiteHost,
-		"site_name":        h.Cfg.SiteName(),
-		"burn_nim_address": h.Cfg.BurnNimAddress,
+	writeJSON(ctx, 200, siteConfigBody{
+		SiteHost:       h.Cfg.SiteHost,
+		SiteName:       h.Cfg.SiteName(),
+		BurnNimAddress: h.Cfg.BurnNimAddress,
 	})
 }

@@ -126,6 +126,12 @@ func dropMissingBrands(resp *cryptorefills.BrandsResponse, country string) *cryp
 	if resp == nil {
 		return resp
 	}
+	missingMu.RLock()
+	empty := len(missingFamilies) == 0
+	missingMu.RUnlock()
+	if empty {
+		return resp
+	}
 	out := *resp
 	out.Categories = make([]cryptorefills.BrandCategory, 0, len(resp.Categories))
 	for _, cat := range resp.Categories {

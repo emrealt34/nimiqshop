@@ -39,7 +39,7 @@ type MultiSourceOracle struct {
 }
 
 func NewMultiSourceOracle(minSources int, maxSpreadBps int64) *MultiSourceOracle {
-	return &MultiSourceOracle{http: &http.Client{Timeout: 8 * time.Second}, ttl: 30 * time.Second, minSources: minSources, maxSpreadBps: maxSpreadBps}
+	return &MultiSourceOracle{http: &http.Client{Timeout: 8 * time.Second, Transport: sharedRPCTransport}, ttl: 30 * time.Second, minSources: minSources, maxSpreadBps: maxSpreadBps}
 }
 func (o *MultiSourceOracle) NIMUSD(ctx context.Context) (OracleQuote, error) {
 	o.mu.Lock()

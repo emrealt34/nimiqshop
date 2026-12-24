@@ -18,12 +18,21 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"strings"
 	"sync"
 	"time"
 )
+
+// sharedRPCTransport is reused across all Client instances so keep-alive
+// connections are pooled instead of creating a new transport per client.
+var sharedRPCTransport = &http.Transport{
+	MaxIdleConns:        12,
+	MaxIdleConnsPerHost: 4,
+	IdleConnTimeout:     30 * time.Second,
+}
 
 // maxHeightSkew is how far two healthy RPCs may disagree on head height
 // before we refuse to sign. Albatross blocks are ~1s; a few blocks of
@@ -53,7 +62,10 @@ func NewClient(urls ...string) *Client {
 	}
 	return &Client{
 		urls: out,
-		http: &http.Client{Timeout: 15 * time.Second},
+		http: &http.Client{
+			Timeout:   15 * time.Second,
+			Transport: sharedRPCTransport,
+		},
 	}
 }
 
@@ -189,11 +201,12 @@ func (c *Client) callURL(ctx context.Context, baseURL, method string, params []i
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
 		return fmt.Errorf("nimiq rpc %s: HTTP %d", method, resp.StatusCode)
 	}
 
 	var rr rpcResponse
-	if err := json.NewDecoder(resp.Body).Decode(&rr); err != nil {
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&rr); err != nil {
 		return fmt.Errorf("decode rpc response from %s: %w", baseURL, err)
 	}
 	if rr.Error != nil {
@@ -206,12 +219,13 @@ func (c *Client) callURL(ctx context.Context, baseURL, method string, params []i
 		// Unwrap {"data": <payload>, "metadata": …} when present. Both keys
 		// must exist — a bare transaction object may itself carry a "data"
 		// (memo) field and must never be mistaken for the wrapper.
-		var probe map[string]json.RawMessage
-		if json.Unmarshal(rr.Result, &probe) == nil {
-			if d, hasData := probe["data"]; hasData && len(d) > 0 {
-				if _, hasMeta := probe["metadata"]; hasMeta {
-					rr.Result = d
-				}
+		if len(rr.Result) > 0 && rr.Result[0] == '{' {
+			var probe struct {
+				Data     json.RawMessage `json:"data"`
+				Metadata json.RawMessage `json:"metadata"`
+			}
+			if json.Unmarshal(rr.Result, &probe) == nil && len(probe.Data) > 0 && len(probe.Metadata) > 0 {
+				rr.Result = probe.Data
 			}
 		}
 		return json.Unmarshal(rr.Result, out)

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
+	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -132,6 +133,15 @@ func stakerBaseBps(store *db.Store) int {
 }
 
 func main() {
+	// Bound stdlib's shared HTTP transport so lightweight clients (FX, pool,
+	// validator directory, Mailtrap, brand logos) don't hold up to 100 idle
+	// sockets for 90s each.
+	if dt, ok := http.DefaultTransport.(*http.Transport); ok {
+		dt.MaxIdleConns = 16
+		dt.MaxIdleConnsPerHost = 4
+		dt.IdleConnTimeout = 30 * time.Second
+	}
+
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 

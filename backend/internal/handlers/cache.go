@@ -37,8 +37,8 @@ import (
 // the same 32k ceiling overall while making the worst-case sweep 512 entries
 // on 1/64 of the keyspace.
 const (
-	cacheShards          = 64
-	maxCacheEntriesTotal = 32768
+	cacheShards          = 16
+	maxCacheEntriesTotal = 4096
 )
 
 const maxCacheEntries = maxCacheEntriesTotal / cacheShards
@@ -65,7 +65,7 @@ type cacheItem struct {
 func newTTLCache(ttl time.Duration) *ttlCache {
 	c := &ttlCache{ttl: ttl}
 	for i := range c.shards {
-		c.shards[i].items = make(map[string]cacheItem, 64)
+		c.shards[i].items = make(map[string]cacheItem)
 	}
 	return c
 }
@@ -170,7 +170,7 @@ func (c *ttlCache) Len() int {
 // divided. The leader-election lock is taken on EVERY cache miss, so a
 // single mutex there is a global serialisation point at exactly the moment
 // (a cold key under load) the process can least afford one.
-const flightShards = 64
+const flightShards = 16
 
 type flightGroup struct {
 	shards [flightShards]flightShard
