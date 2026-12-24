@@ -1,0 +1,27 @@
+package httpx
+
+import (
+	"github.com/valyala/fasthttp"
+	"testing"
+)
+
+func BenchmarkEncoding(b *testing.B) {
+	var ctx fasthttp.RequestCtx
+	ctx.Request.Header.Set("Accept-Encoding", "br, GZip;q=0.8, deflate;q=0.4, *;q=0")
+	b.ReportAllocs()
+	for i := 0; i < b.N; i++ {
+		if !clientAcceptsGzip(&ctx) {
+			b.Fatal("gzip rejected")
+		}
+	}
+}
+
+func TestEncodingPreference(t *testing.T) {
+	for h, want := range map[string]bool{"br, GZip": true, "gzip;q=0,*;q=1": false, "deflate, *;q=0.2": true, "gzip;q=bad": false, "gzip;q=0,gzip;q=1": true, "": false, "xgzip": false} {
+		var c fasthttp.RequestCtx
+		c.Request.Header.Set("Accept-Encoding", h)
+		if got := clientAcceptsGzip(&c); got != want {
+			t.Errorf("%q: got %v, want %v", h, got, want)
+		}
+	}
+}

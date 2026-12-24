@@ -89,7 +89,7 @@ func clientAcceptsGzip(ctx *fasthttp.RequestCtx) bool {
 		ae = ae[:512]
 	}
 	bestGzip, bestWild := -1.0, -1.0
-	for _, part := range bytes.Split(ae, comma) {
+	for part := range bytes.SplitSeq(ae, comma) {
 		part = bytes.TrimSpace(part)
 		if len(part) == 0 {
 			continue
@@ -98,7 +98,7 @@ func clientAcceptsGzip(ctx *fasthttp.RequestCtx) bool {
 		q := 1.0
 		if i := bytes.IndexByte(part, ';'); i >= 0 {
 			enc = bytes.TrimSpace(part[:i])
-			for _, param := range bytes.Split(part[i+1:], semicolon) {
+			for param := range bytes.SplitSeq(part[i+1:], semicolon) {
 				param = bytes.TrimSpace(param)
 				if !bytes.HasPrefix(param, qPrefix) {
 					continue
