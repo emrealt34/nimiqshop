@@ -110,9 +110,8 @@ func clientAcceptsGzip(ctx *fasthttp.RequestCtx) bool {
 				}
 			}
 		}
-		enc = bytes.ToLower(enc)
 		switch {
-		case bytes.Equal(enc, gzipToken):
+		case bytes.EqualFold(enc, gzipToken):
 			if q > bestGzip {
 				bestGzip = q
 			}
