@@ -25,3 +25,20 @@ func TestEncodingPreference(t *testing.T) {
 		}
 	}
 }
+
+func BenchmarkMime(b *testing.B) {
+	for i := 0; i < b.N; i++ {
+		if !isCompressibleContentType("Application/JSON; charset=utf-8") || isCompressibleContentType("application/octet-stream") {
+			b.Fatal("mime")
+		}
+	}
+}
+func BenchmarkPlainGzip(b *testing.B) {
+	var c fasthttp.RequestCtx
+	c.Request.Header.Set("Accept-Encoding", "gzip")
+	for i := 0; i < b.N; i++ {
+		if !clientAcceptsGzip(&c) {
+			b.Fatal("gzip")
+		}
+	}
+}

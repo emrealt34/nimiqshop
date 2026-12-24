@@ -193,14 +193,6 @@ func (c *Compressor) compressResponse(ctx *fasthttp.RequestCtx) {
 	h.Del("Content-Length") // fasthttp recomputes it from the new body
 }
 
-// alreadyCompressed lists content types whose bytes are entropy-coded and
-// therefore pointless (and slightly harmful) to gzip again.
-var alreadyCompressed = []string{
-	"image/", "video/", "audio/", "font/",
-	"application/zip", "application/gzip", "application/octet-stream",
-	"application/wasm", "application/pdf",
-}
-
 func isCompressibleContentType(ct string) bool {
 	if ct == "" {
 		return false
@@ -215,11 +207,6 @@ func isCompressibleContentType(ct string) bool {
 		"application/javascript", "text/javascript", "application/xml",
 		"text/xml", "application/manifest+json", "image/svg+xml":
 		return true
-	}
-	for _, p := range alreadyCompressed {
-		if strings.HasPrefix(ct, p) {
-			return false
-		}
 	}
 	return false
 }
