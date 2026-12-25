@@ -52,7 +52,7 @@ func (w *Worker) Run(ctx context.Context) {
 		return
 	}
 	if w.Interval <= 0 {
-		w.Interval = 12 * time.Second
+		w.Interval = 30 * time.Second
 	}
 	if w.FeeLuna < 1 {
 		w.FeeLuna = 1

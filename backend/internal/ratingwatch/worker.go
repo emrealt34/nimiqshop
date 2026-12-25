@@ -48,7 +48,7 @@ func (w *Worker) Run(ctx context.Context) <-chan struct{} {
 			tick, cancel := context.WithTimeout(ctx, 45*time.Second)
 			catchingUp, err := w.Tick(tick, time.Now().UTC())
 			cancel()
-			delay = 30 * time.Second
+			delay = 120 * time.Second
 			if err != nil {
 				log.Printf("ratings watcher: synchronization deferred: %v", err)
 			} else if catchingUp {

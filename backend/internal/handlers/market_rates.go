@@ -77,7 +77,7 @@ var (
 	ratesMu       sync.RWMutex
 	ratesSnap     rateSnapshot
 	ratesOnce     sync.Once
-	ratesInterval = 60 * time.Second
+	ratesInterval = 3 * time.Minute
 )
 
 // StartRatesRefresher launches the 60-second background rate refresher
@@ -133,25 +133,22 @@ func (h *Handlers) refreshRatesNow() {
 		return
 	}
 	defer ratesRefreshInFlight.Store(false)
-	var wg sync.WaitGroup
+	// Fetch NIM/USD then BTC/USD sequentially in the background to avoid
+	// 10 simultaneous TLS handshakes spiking CPU every refresh cycle.
 	var nim, btc OracleQuoteLite
 	var nimErr, btcErr error
-	wg.Add(2)
-	go func() {
-		defer wg.Done()
+	{
 		c, cancel := context.WithTimeout(context.Background(), 8*time.Second)
-		defer cancel()
 		q, err := h.Oracle.NIMUSD(c)
+		cancel()
 		nim, nimErr = OracleQuoteLite{Median: q.MedianUSD, At: q.ObservedAt, Sources: q.ValidSources}, err
-	}()
-	go func() {
-		defer wg.Done()
+	}
+	{
 		c, cancel := context.WithTimeout(context.Background(), 8*time.Second)
-		defer cancel()
 		q, err := h.Oracle.BTCUSD(c)
+		cancel()
 		btc, btcErr = OracleQuoteLite{Median: q.MedianUSD, At: q.ObservedAt, Sources: q.ValidSources}, err
-	}()
-	wg.Wait()
+	}
 
 	ratesMu.Lock()
 	defer ratesMu.Unlock()

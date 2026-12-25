@@ -75,15 +75,15 @@ ENV LISTEN_ADDR=:8084 \
     STATIC_DIR=/app/frontend \
     BADGER_DIR=/data/badger \
     NIMSHOP_SERVER_METRICS_SCOPE=instance \
-    GOGC=50 \
-    GOMEMLIMIT=24MiB
+    GOGC=100 \
+    GOMEMLIMIT=32MiB
 
 VOLUME ["/data"]
 EXPOSE 8084
 USER 65532:65532
 
 # Static probe binary (no shell/curl in distroless): GET /api/health.
-HEALTHCHECK --interval=60s --timeout=5s --start-period=10s --retries=3 \
+HEALTHCHECK --interval=120s --timeout=5s --start-period=10s --retries=3 \
   CMD ["/app/healthcheck"]
 
 ENTRYPOINT ["/app/nimshop-server"]

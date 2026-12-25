@@ -793,7 +793,7 @@ func Load() Config {
 		SupplierDailyLimitEUR:   envBudgetUSD("SUPPLIER_DAILY_LIMIT_EUR", 100),
 		SupplierMonthlyLimitEUR: envBudgetUSD("SUPPLIER_MONTHLY_LIMIT_EUR", 300),
 		CRBaseURL:               env("CRYPTOREFILLS_BASE_URL", "https://api.cryptorefills.com"), CRPartnerID: os.Getenv("CRYPTOREFILLS_PARTNER_ID"), CRPartnerKey: strings.TrimSpace(os.Getenv("CRYPTOREFILLS_PARTNER_KEY")), CRPartnerKeyBackup: strings.TrimSpace(os.Getenv("CRYPTOREFILLS_PARTNER_KEY_BACKUP")), CRAppVersion: env("CRYPTOREFILLS_APP_VERSION", "nimshop/1.0"), CRUserAgent: env("CRYPTOREFILLS_USER_AGENT", "nimshop/1.0 +https://"+host), CRWebhookKey: os.Getenv("CRYPTOREFILLS_WEBHOOK_KEY"), PublicWebhookBaseURL: strings.TrimRight(os.Getenv("PUBLIC_WEBHOOK_BASE_URL"), "/"),
-		CRPollSecs: envInt("WORKER_ORDER_POLL_SECS", 5), CRStaleSecs: envInt("WORKER_ORDER_STALE_SECS", 300), TestMode: envBool("TEST_MODE", false),
+		CRPollSecs: envInt("WORKER_ORDER_POLL_SECS", 15), CRStaleSecs: envInt("WORKER_ORDER_STALE_SECS", 300), TestMode: envBool("TEST_MODE", false),
 		AdminUsername: os.Getenv("ADMIN_USERNAME"), AdminPassword: os.Getenv("ADMIN_PASSWORD"), AdminPasswordHash: os.Getenv("ADMIN_PASSWORD_HASH"), AdminTOTPSecret: os.Getenv("ADMIN_TOTP_SECRET"), AdminSessionSecret: os.Getenv("ADMIN_SESSION_SECRET"),
 		// ADMIN_USERNAME + ADMIN_PASSWORD is the simple production/local
 		// login.
