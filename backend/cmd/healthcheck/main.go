@@ -7,12 +7,11 @@
 package main
 
 import (
-	"context"
-	"encoding/json"
+	"bytes"
 	"flag"
 	"fmt"
+	"io"
 	"net"
-	"net/http"
 	"os"
 	"strings"
 	"time"
@@ -32,29 +31,36 @@ func main() {
 	fmt.Println("ok")
 }
 
-// probe performs one GET /api/health against addr and checks the JSON body.
+// probe performs one GET /api/health against addr using a raw TCP socket
+// instead of net/http + encoding/json so the periodic Docker HEALTHCHECK
+// binary starts and exits in a few milliseconds without spiking container CPU.
 func probe(addr string, timeout time.Duration) error {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+hostPort(addr)+"/api/health", nil)
+	target := hostPort(addr)
+	deadline := time.Now().Add(timeout)
+	conn, err := net.DialTimeout("tcp", target, timeout)
 	if err != nil {
 		return err
 	}
-	resp, err := (&http.Client{Timeout: timeout}).Do(req)
+	defer func() { _ = conn.Close() }()
+	_ = conn.SetDeadline(deadline)
+
+	req := "GET /api/health HTTP/1.1\r\nHost: " + target + "\r\nConnection: close\r\n\r\n"
+	if _, err := io.WriteString(conn, req); err != nil {
+		return err
+	}
+	resp, err := io.ReadAll(io.LimitReader(conn, 64<<10))
 	if err != nil {
 		return err
 	}
-	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("status %d", resp.StatusCode)
+	head, body, ok := bytes.Cut(resp, []byte("\r\n\r\n"))
+	if !ok {
+		return fmt.Errorf("malformed http response")
 	}
-	var body struct {
-		OK bool `json:"ok"`
+	statusLine, _, _ := bytes.Cut(head, []byte("\r\n"))
+	if !bytes.HasPrefix(statusLine, []byte("HTTP/1.")) || !bytes.Contains(statusLine, []byte(" 200 ")) {
+		return fmt.Errorf("status %s", string(statusLine))
 	}
-	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
-		return fmt.Errorf("decode: %w", err)
-	}
-	if !body.OK {
+	if !bytes.Contains(body, []byte(`"ok":true`)) && !bytes.Contains(body, []byte(`"ok": true`)) {
 		return fmt.Errorf("server reports ok=false")
 	}
 	return nil

@@ -858,7 +858,7 @@ func Load() Config {
 		MemoryLimitMB:             envIntOrZero("GO_MEMORY_LIMIT_MB", 0),
 		MemoryReclaim:             envBool("MEM_RECLAIM", true),
 		MemoryReclaimIdleSecs:     envIntOrZero("MEM_RECLAIM_IDLE_SECS", 60),
-		MemoryReclaimIntervalSecs: envIntOrZero("MEM_RECLAIM_INTERVAL_SECS", 30),
+		MemoryReclaimIntervalSecs: envIntOrZero("MEM_RECLAIM_INTERVAL_SECS", 120),
 		MemoryReclaimMinMB:        envIntOrZero("MEM_RECLAIM_MIN_MB", 16),
 		MemoryReclaimPageCache:    envBool("MEM_RECLAIM_PAGE_CACHE", false),
 		MaxKeepaliveDurationSecs:  envIntOrZero("MAX_KEEPALIVE_DURATION_SECS", 75),

@@ -1401,7 +1401,7 @@ func buildRouter(h *handlers.Handlers, cfg config.Config, memory *memguard.Guard
 				Root:               abs,
 				IndexNames:         []string{"index.html"},
 				GenerateIndexPages: false,
-				Compress:           true,
+				Compress:           false,
 				AcceptByteRange:    true,
 			}
 			files := fs.NewRequestHandler()

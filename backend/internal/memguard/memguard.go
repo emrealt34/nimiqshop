@@ -146,14 +146,16 @@ type Guard struct {
 	dropAll   func(string) (int, error)
 	readStats func(*runtime.MemStats)
 
-	lastTouch  atomic.Int64  // unix nanoseconds of the last REAL request
-	lastRun    atomic.Int64  // unix nanos of the last successful runtime release
-	lastSys    atomic.Uint64 // Sys observed right after the last release
-	cacheErr   atomic.Bool   // the page-cache error has been logged once
-	releases   atomic.Uint64
-	released   atomic.Uint64
-	cacheRuns  atomic.Uint64
-	cacheFiles atomic.Uint64
+	lastTouch      atomic.Int64  // unix nanoseconds of the last REAL request
+	lastRun        atomic.Int64  // unix nanos of the last successful runtime release
+	lastSys        atomic.Uint64 // Sys observed right after the last release
+	lastCacheTouch atomic.Int64  // lastTouch value when page cache was last dropped
+	lastCacheRun   atomic.Int64  // unix nanos of the last page-cache drop
+	cacheErr       atomic.Bool   // the page-cache error has been logged once
+	releases       atomic.Uint64
+	released       atomic.Uint64
+	cacheRuns      atomic.Uint64
+	cacheFiles     atomic.Uint64
 }
 
 // New builds a guard. It does not start anything; call Start (usually as
@@ -291,7 +293,20 @@ func (g *Guard) releasePageCache() {
 	if !g.cfg.PageCache || g.cfg.DataDir == "" {
 		return
 	}
+	// Drop clean page cache once per idle period (and at most once every 15m
+	// while continuously idle) instead of walking the DB directory and calling
+	// fadvise(DONTNEED) on every tick, which would otherwise force repeated
+	// disk re-reads on background ticks.
+	touch := g.lastTouch.Load()
+	nowNano := g.now().UnixNano()
+	if prevRun := g.lastCacheRun.Load(); prevRun != 0 &&
+		g.lastCacheTouch.Load() == touch &&
+		time.Duration(nowNano-prevRun) < 15*time.Minute {
+		return
+	}
 	n, err := g.dropAll(g.cfg.DataDir)
+	g.lastCacheTouch.Store(touch)
+	g.lastCacheRun.Store(nowNano)
 	if n > 0 {
 		g.cacheRuns.Add(1)
 		g.cacheFiles.Add(uint64(n))

@@ -83,7 +83,7 @@ EXPOSE 8084
 USER 65532:65532
 
 # Static probe binary (no shell/curl in distroless): GET /api/health.
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+HEALTHCHECK --interval=60s --timeout=5s --start-period=10s --retries=3 \
   CMD ["/app/healthcheck"]
 
 ENTRYPOINT ["/app/nimshop-server"]

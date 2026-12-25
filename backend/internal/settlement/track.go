@@ -111,8 +111,10 @@ type OrderTracker struct {
 	// skipLogAt dedups the pass-skip log lines.
 	skipLogAt time.Time
 	// lastTerminalScan throttles scanning expired/failed quotes for late
-	// payment reconciliation to once per minute instead of every 5s tick.
-	lastTerminalScan time.Time
+	// payment reconciliation (60s when payment-observed terminal quotes exist,
+	// 5m otherwise) instead of scanning them on every 5s tick.
+	lastTerminalScan   time.Time
+	hasUrgentTerminal  bool
 }
 
 type errLog struct {
@@ -163,27 +165,86 @@ func (w *OrderTracker) Run(ctx context.Context) {
 }
 
 func (w *OrderTracker) tick(ctx context.Context) {
-	// 1) Local expiry sweep: releases daily-limit slots for unpaid quotes.
-	if n, err := w.Store.SweepExpiredQuotes(time.Now().UTC(), 200); err == nil && n > 0 {
-		log.Printf("tracker: expired %d unpaid quotes locally", n)
+	now := time.Now()
+	nowUTC := now.UTC()
+
+	// Single BadgerDB View scan for all active + creating statuses (avoids 3
+	// separate transactions and double-scanning awaiting_payment on every tick).
+	statuses := []string{
+		cryptorefills.QuoteOrderCreating,
+		cryptorefills.QuoteAwaitingPay,
+		cryptorefills.QuotePaidStarted,
+		cryptorefills.QuotePaidReceived,
+		cryptorefills.QuoteDelivering,
+		cryptorefills.QuoteManualReview,
+	}
+	w.pollMu.Lock()
+	terminalEvery := 5 * time.Minute
+	if w.hasUrgentTerminal {
+		terminalEvery = 60 * time.Second
+	}
+	includeTerminal := w.lastTerminalScan.IsZero() || now.Sub(w.lastTerminalScan) >= terminalEvery
+	if includeTerminal {
+		w.lastTerminalScan = now
+	}
+	w.pollMu.Unlock()
+	if includeTerminal {
+		statuses = append(statuses, cryptorefills.QuoteExpired, cryptorefills.QuoteFailed)
+	}
+
+	tracked, err := w.Store.ListQuotesByStatuses(statuses, 0)
+	if err != nil {
+		log.Printf("tracker: list tracked quotes: %v", err)
+		return
+	}
+	if len(tracked) == 0 {
+		if includeTerminal {
+			w.pollMu.Lock()
+			w.hasUrgentTerminal = false
+			w.pollMu.Unlock()
+		}
+		return
+	}
+
+	// 1) Local expiry sweep: only run the write sweep when at least one
+	// awaiting_payment quote is actually past ExpiresAt.
+	hasExpirable := false
+	urgentTerminal := false
+	for _, q := range tracked {
+		if q.Status == cryptorefills.QuoteAwaitingPay && nowUTC.After(q.ExpiresAt) {
+			hasExpirable = true
+		}
+		if includeTerminal && (q.Status == cryptorefills.QuoteExpired || q.Status == cryptorefills.QuoteFailed) && q.PaymentObserved && q.NeedsSupplierPoll() {
+			urgentTerminal = true
+		}
+	}
+	if includeTerminal {
+		w.pollMu.Lock()
+		w.hasUrgentTerminal = urgentTerminal
+		w.pollMu.Unlock()
+	}
+	if hasExpirable {
+		if n, err := w.Store.SweepExpiredQuotes(nowUTC, 200); err == nil && n > 0 {
+			log.Printf("tracker: expired %d unpaid quotes locally", n)
+		}
 	}
 
 	// 2) Crash-window resolution for order-creation intents (local DB work
 	// only — no supplier budget is consumed here).
-	creating, err := w.Store.ListQuotesByStatus(cryptorefills.QuoteOrderCreating, 100)
-	if err == nil {
-		for _, q := range creating {
-			// Only a fabricated (TESTSIM-) id belongs to the simulated
-			// supplier; polling the REAL supplier for it would burn budget
-			// and flag manual review. The admin test-pay endpoint drives
-			// those. A listed test wallet's quote is NOT one of them: it
-			// has a real supplier order behind it and is resolved (and
-			// later polled) exactly like any other purchase.
-			if q.SimulatedSupplier() {
-				continue
-			}
-			w.resolveCreating(ctx, q)
+	for _, q := range tracked {
+		if q.Status != cryptorefills.QuoteOrderCreating {
+			continue
 		}
+		// Only a fabricated (TESTSIM-) id belongs to the simulated
+		// supplier; polling the REAL supplier for it would burn budget
+		// and flag manual review. The admin test-pay endpoint drives
+		// those. A listed test wallet's quote is NOT one of them: it
+		// has a real supplier order behind it and is resolved (and
+		// later polled) exactly like any other purchase.
+		if q.SimulatedSupplier() {
+			continue
+		}
+		w.resolveCreating(ctx, q)
 	}
 
 	// 3) Global breaker check: while open, no order polls at all.
@@ -212,35 +273,13 @@ func (w *OrderTracker) tick(ctx context.Context) {
 	}
 
 	// 6) Poll only DUE quotes, highest priority first, capped per pass.
-	// Active statuses are checked every tick; expired/failed reconciliation
-	// quotes only poll every 60s anyway, so avoid scanning and JSON-decoding
-	// them on every 5s tick.
-	now := time.Now()
-	statuses := []string{
-		cryptorefills.QuoteAwaitingPay,
-		cryptorefills.QuotePaidStarted,
-		cryptorefills.QuotePaidReceived,
-		cryptorefills.QuoteDelivering,
-		cryptorefills.QuoteManualReview,
-	}
-	w.pollMu.Lock()
-	includeTerminal := w.lastTerminalScan.IsZero() || now.Sub(w.lastTerminalScan) >= 60*time.Second
-	if includeTerminal {
-		w.lastTerminalScan = now
-	}
-	w.pollMu.Unlock()
-	if includeTerminal {
-		statuses = append(statuses, cryptorefills.QuoteExpired, cryptorefills.QuoteFailed)
-	}
-	tracked, err := w.Store.ListQuotesByStatuses(statuses, 0)
-	if err != nil {
-		log.Printf("tracker: list tracked quotes: %v", err)
-		return
-	}
 	due := make([]db.Quote, 0, len(tracked))
 	for _, q := range tracked {
 		if ctx.Err() != nil {
 			return
+		}
+		if q.Status == cryptorefills.QuoteOrderCreating {
+			continue
 		}
 		// Only a fabricated (TESTSIM-) id is driven by the admin test-pay
 		// endpoint instead of the real supplier poller. A listed test
