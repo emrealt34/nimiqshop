@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"encoding/json"
 	"errors"
 	"log"
 	"math"
@@ -241,8 +242,34 @@ func (h *Handlers) orderLimit() catalog.OrderLimit {
 // the delivery email's daily and monthly budgets, which the shop cannot
 // enforce — it does not see orders placed elsewhere — but must not hide
 // until the supplier refuses. No operator data, no supplier call.
+var catalogLimitsCache struct {
+	mu     sync.RWMutex
+	fxAt   time.Time
+	fxSrc  string
+	fxCnt  int
+	limit  catalog.OrderLimit
+	body   []byte
+}
+
 func (h *Handlers) CatalogLimits(ctx *fasthttp.RequestCtx) {
 	limit := h.orderLimit()
+	fxAt, fxSrc, fxCnt := catalog.LiveFXStatus()
+
+	catalogLimitsCache.mu.RLock()
+	if len(catalogLimitsCache.body) > 0 &&
+		catalogLimitsCache.limit == limit &&
+		catalogLimitsCache.fxAt.Equal(fxAt) &&
+		catalogLimitsCache.fxSrc == fxSrc &&
+		catalogLimitsCache.fxCnt == fxCnt {
+		cached := catalogLimitsCache.body
+		catalogLimitsCache.mu.RUnlock()
+		ctx.SetStatusCode(fasthttp.StatusOK)
+		ctx.SetContentType("application/json")
+		ctx.Response.SetBodyRaw(cached)
+		return
+	}
+	catalogLimitsCache.mu.RUnlock()
+
 	// The largest whole face value per currency that fits the per-order
 	// ceiling at the configured fee floor — what a brand card may promise
 	// before the family's real fee is known (the product page, which prices
@@ -256,7 +283,7 @@ func (h *Handlers) CatalogLimits(ctx *fasthttp.RequestCtx) {
 			}
 		}
 	}
-	writeJSON(ctx, fasthttp.StatusOK, map[string]any{
+	payload := map[string]any{
 		"supplier_order_limit": map[string]any{
 			"enabled":     limit.Enabled(),
 			"currency":    "EUR",
@@ -270,7 +297,21 @@ func (h *Handlers) CatalogLimits(ctx *fasthttp.RequestCtx) {
 			"unpaid_orders_count": true,
 			"scope":               "delivery_email",
 		},
-	})
+	}
+	if b, err := json.Marshal(payload); err == nil {
+		catalogLimitsCache.mu.Lock()
+		catalogLimitsCache.fxAt = fxAt
+		catalogLimitsCache.fxSrc = fxSrc
+		catalogLimitsCache.fxCnt = fxCnt
+		catalogLimitsCache.limit = limit
+		catalogLimitsCache.body = b
+		catalogLimitsCache.mu.Unlock()
+		ctx.SetStatusCode(fasthttp.StatusOK)
+		ctx.SetContentType("application/json")
+		ctx.Response.SetBodyRaw(b)
+		return
+	}
+	writeJSON(ctx, fasthttp.StatusOK, payload)
 }
 
 // writeOrderLimitError answers a purchase that would exceed the supplier's

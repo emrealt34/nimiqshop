@@ -13,6 +13,7 @@ import (
 	"runtime/debug"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -1033,8 +1034,8 @@ func buildRouter(h *handlers.Handlers, cfg config.Config, memory *memguard.Guard
 	pubMicroCache := httpx.NewPublicMicroCache(128, 4<<20)
 	publicCached := func(maxAge, swr int, next fasthttp.RequestHandler) fasthttp.RequestHandler {
 		originTTL := time.Duration(maxAge) * time.Second
-		if originTTL > 15*time.Second {
-			originTTL = 15 * time.Second
+		if originTTL > 60*time.Second {
+			originTTL = 60 * time.Second
 		}
 		cachedNext := pubMicroCache.Wrap(originTTL, next)
 		return func(ctx *fasthttp.RequestCtx) {
@@ -1341,7 +1342,28 @@ func buildRouter(h *handlers.Handlers, cfg config.Config, memory *memguard.Guard
 	// able to ask "are you alive?" precisely when the answer is interesting.
 	// It is also the place the whole edge posture is observable from, so an
 	// incident can be diagnosed from one curl instead of a guess.
+	// Pre-serialize and cache for 2s so concurrent probes do not trigger
+	// repeated STW runtime.ReadMemStats pauses or /proc & cgroup file reads.
+	var healthCache struct {
+		mu   sync.RWMutex
+		at   time.Time
+		body []byte
+	}
 	r.GET("/api/health", func(ctx *fasthttp.RequestCtx) {
+		ctx.Response.Header.Set("Cache-Control", "no-store")
+		ctx.Response.Header.Set("CDN-Cache-Control", "no-store")
+		now := time.Now()
+		healthCache.mu.RLock()
+		if len(healthCache.body) > 0 && now.Sub(healthCache.at) < 2*time.Second {
+			cached := healthCache.body
+			healthCache.mu.RUnlock()
+			ctx.SetStatusCode(fasthttp.StatusOK)
+			ctx.SetContentType("application/json")
+			ctx.Response.SetBodyRaw(cached)
+			return
+		}
+		healthCache.mu.RUnlock()
+
 		stats := h.CR.QueueStats()
 		throttled := "[]"
 		if len(stats.Throttled) > 0 {
@@ -1361,9 +1383,7 @@ func buildRouter(h *handlers.Handlers, cfg config.Config, memory *memguard.Guard
 		if tierPool != nil {
 			buckets = tierPool.Live()
 		}
-		ctx.Response.Header.Set("Cache-Control", "no-store")
-		ctx.Response.Header.Set("CDN-Cache-Control", "no-store")
-		writeHealthJSON(ctx, map[string]any{
+		payload := map[string]any{
 			"ok": true,
 			"cr_queue": map[string]any{
 				"queued": stats.Queued, "actors": stats.Actors, "throttled": json.RawMessage(throttled),
@@ -1386,7 +1406,21 @@ func buildRouter(h *handlers.Handlers, cfg config.Config, memory *memguard.Guard
 			// where the budget came from. Values are numbers and built-in
 			// strings — no configuration secret is exposed.
 			"runtime": runtimeEnvelope(cfg, memory),
-		})
+		}
+		b, err := json.Marshal(payload)
+		if err != nil {
+			ctx.SetStatusCode(fasthttp.StatusOK)
+			ctx.SetContentType("application/json")
+			ctx.SetBodyString(`{"ok":false,"error":"health encoding failed"}`)
+			return
+		}
+		healthCache.mu.Lock()
+		healthCache.at = now
+		healthCache.body = b
+		healthCache.mu.Unlock()
+		ctx.SetStatusCode(fasthttp.StatusOK)
+		ctx.SetContentType("application/json")
+		ctx.Response.SetBodyRaw(b)
 	})
 
 	if dir := strings.TrimSpace(cfg.StaticDir); dir != "" {

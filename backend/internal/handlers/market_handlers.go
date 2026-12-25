@@ -65,6 +65,13 @@ func cachedFXTableJSON(at time.Time, source string, n int) json.RawMessage {
 // background refresher (market_rates.go). It NEVER waits for an oracle
 // round trip: cold boot → 503 "warming up" while the first fetch runs;
 // every other request is instant from memory.
+var nimRateJSONCache struct {
+	mu        sync.RWMutex
+	updatedAt time.Time
+	ageSec    int
+	body      []byte
+}
+
 func (h *Handlers) NIMRate(ctx *fasthttp.RequestCtx) {
 	h.StartRatesRefresher(context.Background())
 	snap := currentRates()
@@ -76,18 +83,41 @@ func (h *Handlers) NIMRate(ctx *fasthttp.RequestCtx) {
 		writeError(ctx, fasthttp.StatusServiceUnavailable, "price feed is warming up — retry in a few seconds")
 		return
 	}
+	age := int(time.Since(snap.updatedAt).Seconds())
+	nimRateJSONCache.mu.RLock()
+	if len(nimRateJSONCache.body) > 0 && nimRateJSONCache.updatedAt.Equal(snap.updatedAt) && nimRateJSONCache.ageSec == age {
+		cached := nimRateJSONCache.body
+		nimRateJSONCache.mu.RUnlock()
+		ctx.SetStatusCode(fasthttp.StatusOK)
+		ctx.SetContentType("application/json")
+		ctx.Response.SetBodyRaw(cached)
+		return
+	}
+	nimRateJSONCache.mu.RUnlock()
+
 	resp := nimRateResponse{
 		USDPerNIM:  snap.nimUSD,
 		ObservedAt: snap.nimAt,
 		Sources:    snap.nimSources,
 		Cached:     true,
-		AgeSeconds: int(time.Since(snap.updatedAt).Seconds()),
+		AgeSeconds: age,
 	}
 	if snap.btcUSD > 0 {
 		btcAt := snap.btcAt
 		resp.USDPerBTC = snap.btcUSD
 		resp.BTCObservedAt = &btcAt
 		resp.BTCSources = snap.btcSources
+	}
+	if b, err := json.Marshal(resp); err == nil {
+		nimRateJSONCache.mu.Lock()
+		nimRateJSONCache.updatedAt = snap.updatedAt
+		nimRateJSONCache.ageSec = age
+		nimRateJSONCache.body = b
+		nimRateJSONCache.mu.Unlock()
+		ctx.SetStatusCode(fasthttp.StatusOK)
+		ctx.SetContentType("application/json")
+		ctx.Response.SetBodyRaw(b)
+		return
 	}
 	writeJSON(ctx, fasthttp.StatusOK, resp)
 }

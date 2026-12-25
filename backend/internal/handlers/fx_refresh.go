@@ -206,6 +206,11 @@ func (h *Handlers) FXRefreshNow() (int, time.Time, error) {
 	// The feed's own observation time is preferable to ours when present.
 	if t, ok := erAPIObservedAt(body); ok {
 		at = t
+		// Skip redundant table swap, JSON re-marshaling, and BadgerDB fsync
+		// when the upstream daily feed has not changed since our last snapshot.
+		if liveAt, _, liveCount := catalog.LiveFXStatus(); !liveAt.IsZero() && liveAt.Equal(at) && liveCount > 0 {
+			return liveCount, liveAt, nil
+		}
 	}
 	n := catalog.SetLiveFX(rates, "open.er-api.com", at)
 	if n == 0 {

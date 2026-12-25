@@ -27,6 +27,7 @@ type PublicMicroCache struct {
 	maxEntries int
 	maxBytes   int
 	gzPool     sync.Pool
+	bufPool    sync.Pool
 }
 
 func NewPublicMicroCache(maxEntries, maxBytes int) *PublicMicroCache {
@@ -44,6 +45,9 @@ func NewPublicMicroCache(maxEntries, maxBytes int) *PublicMicroCache {
 	c.gzPool.New = func() any {
 		w, _ := gzip.NewWriterLevel(nil, gzip.BestSpeed)
 		return w
+	}
+	c.bufPool.New = func() any {
+		return bytes.NewBuffer(make([]byte, 0, 4096))
 	}
 	return c
 }
@@ -107,14 +111,18 @@ func (c *PublicMicroCache) Wrap(ttl time.Duration, next fasthttp.RequestHandler)
 		plain := append([]byte(nil), raw...)
 		var gz []byte
 		if len(plain) >= 1024 {
-			var buf bytes.Buffer
+			buf := c.bufPool.Get().(*bytes.Buffer)
+			buf.Reset()
 			gw := c.gzPool.Get().(*gzip.Writer)
-			gw.Reset(&buf)
+			gw.Reset(buf)
 			_, werr := gw.Write(plain)
 			cerr := gw.Close()
 			c.gzPool.Put(gw)
 			if werr == nil && cerr == nil && buf.Len() < len(plain) {
 				gz = append([]byte(nil), buf.Bytes()...)
+			}
+			if buf.Cap() <= 64<<10 {
+				c.bufPool.Put(buf)
 			}
 		}
 		ct := append([]byte(nil), ctx.Response.Header.ContentType()...)

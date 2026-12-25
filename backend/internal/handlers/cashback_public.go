@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"time"
 
@@ -49,8 +50,25 @@ func (h *Handlers) buyerBaseBps(ctx context.Context, userID string) (bps int, st
 }
 
 // PublicSite is the live shop hostname so the static frontend can brand
-// itself from the single backend SITE_HOST env.
+// itself from the single backend SITE_HOST env. Pre-serialized once per instance.
 func (h *Handlers) PublicSite(ctx *fasthttp.RequestCtx) {
+	h.publicSiteOnce.Do(func() {
+		host := h.Cfg.SiteName()
+		b, err := json.Marshal(map[string]interface{}{
+			"host": host,
+			"name": host,
+			"url":  h.Cfg.SiteURL(),
+		})
+		if err == nil {
+			h.publicSiteJSON = b
+		}
+	})
+	if len(h.publicSiteJSON) > 0 {
+		ctx.SetStatusCode(fasthttp.StatusOK)
+		ctx.SetContentType("application/json")
+		ctx.Response.SetBodyRaw(h.publicSiteJSON)
+		return
+	}
 	host := h.Cfg.SiteName()
 	writeJSON(ctx, fasthttp.StatusOK, map[string]interface{}{
 		"host": host,

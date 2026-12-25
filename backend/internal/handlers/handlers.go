@@ -92,6 +92,11 @@ type Handlers struct {
 	cache          *ttlCache
 	flights        *flightGroup
 	cashbackWallet adminCashbackWalletCache
+
+	siteConfigOnce sync.Once
+	siteConfigJSON []byte
+	publicSiteOnce sync.Once
+	publicSiteJSON []byte
 }
 
 // setCachePolicy stamps the cache directives for one response. It is the ONE
@@ -489,7 +494,24 @@ type siteConfigBody struct {
 }
 
 // SiteConfig returns the public shop config (feature flags) for the frontend.
+// Pre-serialized once per Handlers instance since config fields are immutable.
 func (h *Handlers) SiteConfig(ctx *fasthttp.RequestCtx) {
+	h.siteConfigOnce.Do(func() {
+		b, err := json.Marshal(siteConfigBody{
+			SiteHost:       h.Cfg.SiteHost,
+			SiteName:       h.Cfg.SiteName(),
+			BurnNimAddress: h.Cfg.BurnNimAddress,
+		})
+		if err == nil {
+			h.siteConfigJSON = b
+		}
+	})
+	if len(h.siteConfigJSON) > 0 {
+		ctx.SetStatusCode(fasthttp.StatusOK)
+		ctx.SetContentType("application/json")
+		ctx.Response.SetBodyRaw(h.siteConfigJSON)
+		return
+	}
 	writeJSON(ctx, 200, siteConfigBody{
 		SiteHost:       h.Cfg.SiteHost,
 		SiteName:       h.Cfg.SiteName(),
