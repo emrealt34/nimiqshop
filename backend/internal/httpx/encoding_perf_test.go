@@ -57,3 +57,13 @@ func TestMediaTypes(t *testing.T) {
 		}
 	}
 }
+
+func BenchmarkBrowserEncoding(b *testing.B) {
+	var c fasthttp.RequestCtx
+	c.Request.Header.Set("Accept-Encoding", "gzip, deflate, br, zstd")
+	for i := 0; i < b.N; i++ {
+		if !clientAcceptsGzip(&c) {
+			b.Fatal("gzip rejected")
+		}
+	}
+}

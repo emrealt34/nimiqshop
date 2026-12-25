@@ -116,6 +116,10 @@ func clientAcceptsGzip(ctx *fasthttp.RequestCtx) bool {
 		}
 		switch {
 		case bytes.EqualFold(enc, gzipToken):
+			// Any positive explicit value wins over the wildcard and later duplicates.
+			if q > 0 {
+				return true
+			}
 			if q > bestGzip {
 				bestGzip = q
 			}
