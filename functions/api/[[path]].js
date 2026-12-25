@@ -120,7 +120,7 @@ function unavailable(status = 502) {
   }, { status, headers: uncachedHeaders() });
 }
 
-export async function onRequest({ request }) {
+export async function onRequest({ request, env }) {
   const incoming = new URL(request.url);
   if (!incoming.pathname.startsWith('/api/')) {
     return new Response('Not found', { status: 404 });
@@ -176,6 +176,10 @@ export async function onRequest({ request }) {
     // reach the backend with it: this function deletes client-supplied copies
     // first, exactly as scripts/proxy.mjs does.
     headers.set('X-Nimshop-Client-Country', edgeCountry);
+  }
+  if (incoming.pathname.startsWith('/api/admin') && env?.CF_ACCESS_CLIENT_ID && env?.CF_ACCESS_CLIENT_SECRET) {
+    headers.set('CF-Access-Client-Id', String(env.CF_ACCESS_CLIENT_ID));
+    headers.set('CF-Access-Client-Secret', String(env.CF_ACCESS_CLIENT_SECRET));
   }
   let upstream;
   try {
